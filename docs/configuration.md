@@ -75,13 +75,13 @@ See [data.md](data.md) for the corpus sources in depth.
 
 | Field | Type | Default | Notes |
 |-------|------|---------|-------|
-| `kind` | `transformers` \| `titans_mac` | `transformers` | Use `arch.family` for transformer, conv and graph models, or select TITANS MAC with its own `model.titans` settings. |
+| `kind` | `transformers` \| `titans` | `transformers` | Use `arch.family` for transformer, conv and graph models, or select TITANS MAC with its own `model.titans` settings. |
 | `backbone` | str | `zhihan1996/DNABERT-2-117M` | Hub id **or** local path to a saved backbone (e.g. from an MLM run). Used when `from_scratch: false`. |
 | `hidden_size` | int | `768` | Hidden width; for graphs must be divisible by `arch.num_attention_heads`. |
 | `dropout` | float | `0.1` | Head dropout. |
 | `from_scratch` | bool | `false` | Build an untrained encoder from `arch` instead of loading pretrained weights. **Transformer only** — the other families have no pretrained weights, so they are always built from `arch` and omit this. |
 | `arch` | object | defaults | Architecture, discriminated by `arch.family`. |
-| `titans` | object | defaults | TITANS MAC architecture, used only when `kind: titans_mac`. |
+| `titans` | object | defaults | TITANS MAC architecture, used only when `kind: titans`. |
 
 Which fields apply depends on the family:
 
@@ -190,7 +190,7 @@ This section is for recurrent/fast-weight model state, while top-level
 
 | Field | Type | Default | Notes |
 |-------|------|---------|-------|
-| `enabled` | bool | `false` | Preserve biological stream identity and carry model state between ordered windows. Required by `titans_mac`. |
+| `enabled` | bool | `false` | Preserve biological stream identity and carry model state between ordered windows. Required by `titans`. |
 | `gradient_horizon` | int | `3` | Number of 32-token segments linked by autograd before state is detached. |
 | `memory_mode` | `adaptive` \| `frozen` \| `none` | `adaptive` | Read/write memory, read-only memory, or zero retrieval/no update. |
 | `shuffle_streams` | bool | `true` | Seeded shuffle of whole stream assignment; never shuffles tokens within a stream. |

@@ -59,7 +59,7 @@ def build_model(
             f"model.arch.family is '{model_config.arch.family}'"
         )
 
-    if model_config.kind == "titans_mac":
+    if model_config.kind == "titans":
         if task_config.kind != "causal":
             raise ValueError("TITANS MAC is available only for the causal task")
         if vocab_size is None or pad_token_id is None:
