@@ -8,6 +8,10 @@ follow semantic versioning.
 
 ### Added
 
+- A minimal Stage C-compatible TITANS Memory-as-Context causal model with
+  explicit functional fast-memory state, paper-exact sequential updates,
+  lossless non-overlapping k-mer tokenization, ordered stream windows,
+  checkpointed stream cursors and states, and segment-aware generation.
 - **Model architecture is now a plug point.** `model.arch` is a tagged union on
   `family`, joining tokenizers, encoders, tasks, callbacks, batch modalities and
   data sources as a protocol-plus-factory axis. Adding a family is one config

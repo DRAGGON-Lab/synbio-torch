@@ -13,6 +13,7 @@ from synbiotorch.models.heads import ClassificationHead, RegressionHead, build_h
 from synbiotorch.models.mlm import MaskedLMModel, build_mlm_model
 from synbiotorch.models.pooling import build_pooler
 from synbiotorch.models.sequence_model import SequenceModel
+from synbiotorch.models.titans import TitansCausalLM
 
 __all__ = [
     "build_model",
@@ -23,6 +24,7 @@ __all__ = [
     "ConvBackbone",
     "MaskedLMModel",
     "CausalLMModel",
+    "TitansCausalLM",
     "RegressionHead",
     "ClassificationHead",
     "build_head",
@@ -55,6 +57,18 @@ def build_model(
         raise ConfigError(
             f"task.kind '{task_config.kind}' requires a transformer architecture; "
             f"model.arch.family is '{model_config.arch.family}'"
+        )
+
+    if model_config.kind == "titans_mac":
+        if task_config.kind != "causal":
+            raise ValueError("TITANS MAC is available only for the causal task")
+        if vocab_size is None or pad_token_id is None:
+            raise ValueError("vocab_size and pad_token_id are required for TITANS MAC")
+        return TitansCausalLM(
+            model_config.titans,
+            vocab_size=vocab_size,
+            pad_token_id=pad_token_id,
+            d_model=model_config.hidden_size,
         )
 
     if task_config.kind == "mlm":
