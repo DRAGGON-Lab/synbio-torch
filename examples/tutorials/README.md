@@ -34,6 +34,16 @@ The `synthetic` and CSV configs are the quickest way to see the full pipeline en
 to end. To point a config at your own data, change the `corpus` section (see
 [configuration](../../docs/configuration.md) and [data sources](../../docs/data.md)).
 
+## TITANS
+
+The domain-neutral TITANS systems probe needs no corpus download. It exercises
+the immutable mmap stream store, stateful training, validation, and exact
+represented-unit BPB reporting:
+
+```bash
+uv run python examples/tutorials/titans_systems_probe.py --tokens-per-stream 4096 --steps 10
+```
+
 ## GenBank and SBOL
 
 GenBank and SBOL are parsed in-process by the native sbol-rs binding — no external
