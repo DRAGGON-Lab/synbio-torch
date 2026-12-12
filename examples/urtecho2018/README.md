@@ -6,6 +6,8 @@ The genome-wide 2020 example has different data, targets, and partitions.
 
 The separate [Phase 2 evaluation](phase2/README.md) compares five-network
 averaging with this frozen baseline and audits measurement reliability.
+[Phase 3](phase3/README.md) holds out individual biological replicates
+and measures how often prediction intervals cover a single measurement.
 
 ## Evidence and choices fixed before fitting
 
