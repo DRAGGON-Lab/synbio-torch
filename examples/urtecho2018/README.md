@@ -4,6 +4,9 @@ Protocol reproduction of [Urtecho et al., Biochemistry 58, 1539–1551](https://
 (online 2018, issue 2019). This example uses categorical observations only.
 The genome-wide 2020 example has different data, targets, and partitions.
 
+The separate [Phase 2 evaluation](phase2/README.md) compares five-network
+averaging with this frozen baseline and audits measurement reliability.
+
 ## Evidence and choices fixed before fitting
 
 - [Modeling and Figure 4](https://pmc.ncbi.nlm.nih.gov/articles/PMC6389444/#F4)
