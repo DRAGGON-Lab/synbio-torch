@@ -47,6 +47,10 @@ files to build a real corpus; `corpus.namespace` roots the imported identities.
 
 ## Höllerer RBS demonstration (paper Table 1)
 
+The separate [SAPIENs probabilistic benchmark](hollerer_sapiens/README.md)
+uses the recovered original train/validation assignments, residual CNNs
+and Beta mixture evaluation. It leaves this deterministic sweep unchanged.
+
 The configuration sweep on the Höllerer et al. *E. coli* RBS dataset. All three
 variants share one corpus, task, and the published held-out split; they differ
 only in the tokenizer and model blocks.

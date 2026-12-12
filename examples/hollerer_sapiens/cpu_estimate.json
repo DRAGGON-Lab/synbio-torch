@@ -1,0 +1,30 @@
+{
+  "batch_size": 512,
+  "threads": 4,
+  "torch": "2.12.0",
+  "samples": [
+    {
+      "config": 1,
+      "parameters": 229698,
+      "warmup_seconds": 0.1972020409302786,
+      "step_seconds": [
+        0.17014512501191348,
+        0.16982820793054998,
+        0.1700078749563545
+      ],
+      "estimated_member_hours": 6.8747764552052795
+    },
+    {
+      "config": 2,
+      "parameters": 7177218,
+      "warmup_seconds": 5.382953083026223,
+      "step_seconds": [
+        5.3034316670382395,
+        5.299557708087377,
+        5.282623167033307
+      ],
+      "estimated_member_hours": 214.30345249544544
+    }
+  ],
+  "estimated_ten_hours": 1105.8911447532537
+}
