@@ -1,0 +1,213 @@
+{
+  "doi": "10.1038/s41467-026-72837-3",
+  "version": "PMC13377108.1",
+  "retrieved_utc": "2026-12-12",
+  "base_commit": "60f75521709cffdc6b29ac3d483cd2f4de7bea93",
+  "publication": {
+    "PMC13377108.1.xml": {
+      "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13377108.1/PMC13377108.1.xml",
+      "sha256": "517b82a98b1232dbbbbca769b4c9016f3e7c770ea194d2fd65ba41cd1a7ce009",
+      "size": 114542
+    },
+    "41467_2026_72837_Fig6_HTML.jpg": {
+      "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13377108.1/41467_2026_72837_Fig6_HTML.jpg",
+      "sha256": "4fa4716ae7ae15958e358ffa1983f8705c430321ad49e873f542022fc5539373",
+      "size": 93983
+    },
+    "41467_2026_72837_MOESM1_ESM.pdf": {
+      "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13377108.1/41467_2026_72837_MOESM1_ESM.pdf",
+      "sha256": "c55478803d96b888ff18523560ac4334ecdcf6fa08b732ae303f823596b3fad4",
+      "size": 982384
+    },
+    "41467_2026_72837_MOESM2_ESM.pdf": {
+      "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13377108.1/41467_2026_72837_MOESM2_ESM.pdf",
+      "sha256": "6d5318ca2e6a049f3d6e3f7aa5910be4441f81f1a882d816520ca660eb5d7cb5",
+      "size": 55979
+    },
+    "41467_2026_72837_MOESM3_ESM.csv": {
+      "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13377108.1/41467_2026_72837_MOESM3_ESM.csv",
+      "sha256": "0d589b02a3a2ad07884bcbe2fbf42ffbcb8da2498f446b6abe8a01b877bf595d",
+      "size": 5591
+    }
+  },
+  "archives": {
+    "PromoterAtlas": {
+      "doi": "10.5281/zenodo.19223931",
+      "version": "Main",
+      "repository": "https://github.com/LucasCoppens/PromoterAtlas",
+      "commit": "771d8c07bd5b9f97ada1c551371d5c11ef8d8655",
+      "prefix": "LucasCoppens-PromoterAtlas-771d8c0/",
+      "license": "MIT",
+      "license_sha256": "7ce5d233d73500646d70b5289780bcf88772fa062d39a9a99e254ff4e6896bdc",
+      "url": "https://zenodo.org/api/records/19223931/files/LucasCoppens/PromoterAtlas-Main.zip/content",
+      "md5": "8c023c36f252c0a7b1264435d43912f4",
+      "sha256": "1724ea6311661d414f6aea581a338f1dadceb997afe899d8b182f91f6f765878",
+      "size": 209809249
+    },
+    "PromoterAtlas_paper": {
+      "doi": "10.5281/zenodo.19223939",
+      "version": "Main",
+      "repository": "https://github.com/LucasCoppens/PromoterAtlas_paper",
+      "commit": "f54962e82690a311c271c623c12cd22ffdd6a0a6",
+      "prefix": "LucasCoppens-PromoterAtlas_paper-f54962e/",
+      "license": "MIT",
+      "license_sha256": "7ce5d233d73500646d70b5289780bcf88772fa062d39a9a99e254ff4e6896bdc",
+      "url": "https://zenodo.org/api/records/19223939/files/LucasCoppens/PromoterAtlas_paper-Main.zip/content",
+      "md5": "6786d1030ddcd9139156f596b988d6ea",
+      "sha256": "3080b700eedcd837dcecf3dae5f1e3103e013f66d0d77e11f90438c67b28d01b",
+      "size": 236936009
+    }
+  },
+  "checkpoints": {
+    "promoteratlas-base.pt": {
+      "software_member": "trained_weights/base_model/promoteratlas-base.pt",
+      "paper_member": "models/promoteratlas-base.pt",
+      "sha256": "bb413bc8602f05b6903ee06da9cebecb461990aebfa129c62bb3cb56cd7bf624",
+      "size": 22313814
+    },
+    "promoteratlas-trspred-hossain2020.pt": {
+      "software_member": "trained_weights/expression_prediction/promoteratlas-trspred-hossain2020.pt",
+      "paper_member": "models/promoteratlas-trspred-hossain2020.pt",
+      "sha256": "31af6913670eb25066c4a3d9aff21832da26c2a6e57f2067ed36e167fdcfba11",
+      "size": 11310034
+    },
+    "promoteratlas-trspred-lafleur2022.pt": {
+      "software_member": "trained_weights/expression_prediction/promoteratlas-trspred-lafleur2022.pt",
+      "paper_member": "models/promoteratlas-trspred-lafleur2022.pt",
+      "sha256": "cbd8c226c753f54b63c0bfc9470e87422958133129ca04a20e9ffdbf85e179be",
+      "size": 11310034
+    },
+    "promoteratlas-trspred-urtecho2018.pt": {
+      "software_member": "trained_weights/expression_prediction/promoteratlas-trspred-urtecho2018.pt",
+      "paper_member": "models/promoteratlas-trspred-urtecho2018.pt",
+      "sha256": "65d9182631d85fbb0de5d1512a0ad0c39386b1652a473c318a6525bbc91bbd8c",
+      "size": 11310034
+    },
+    "promoteratlas-trspred-yu2021.pt": {
+      "software_member": "trained_weights/expression_prediction/promoteratlas-trspred-yu2021.pt",
+      "paper_member": "models/promoteratlas-trspred-yu2021.pt",
+      "sha256": "b4b9f5420c98ad56e67486b1fcac874bd85c2bd4b16533564a293ff44ceaa934",
+      "size": 11309354
+    },
+    "promoteratlas-tslpred-kosuri2013.pt": {
+      "software_member": "trained_weights/expression_prediction/promoteratlas-tslpred-kosuri2013.pt",
+      "paper_member": "models/promoteratlas-tslpred-kosuri2013.pt",
+      "sha256": "d91213184696fd1ca6f4275c9dc1a927223f52c0c9af543bf6aa1ace8490e716",
+      "size": 11309690
+    }
+  },
+  "datasets": {
+    "lafleur3a": {
+      "display": "LaFleur-3a",
+      "paper_n": 5392,
+      "rows": 5391,
+      "member": "data/lafleur2022/processed/lafleur3a.csv",
+      "sha256": "47c45fb5df8735b8f01384e68cf6aceb324c8d4cfe5660d68c90486c8ba6421c",
+      "size": 620336
+    },
+    "urtecho3c": {
+      "display": "Urtecho-3c",
+      "paper_n": 10898,
+      "rows": 10898,
+      "member": "data/lafleur2022/processed/urtecho3c.csv",
+      "sha256": "a67d2258dc5977fae580c3de072fa2aaa946fcd5b49a832dcba1517d26663f36",
+      "size": 1301606
+    },
+    "hossain3d": {
+      "display": "Hossain-3d",
+      "paper_n": 4350,
+      "rows": 4350,
+      "member": "data/lafleur2022/processed/hossain3d.csv",
+      "sha256": "18a6cf00b4c25dda793231fe3567d9c1adfaab37d6e4456a154368bfb3c7bdda",
+      "size": 521615
+    },
+    "yuS3": {
+      "display": "Yu-S3",
+      "paper_n": 1494,
+      "rows": 1493,
+      "member": "data/lafleur2022/processed/yuS3.csv",
+      "sha256": "50e12d1ccc411f93902c3502bc8d5f9b254c4eee651a2d6e739d702f4176726a",
+      "size": 181255
+    }
+  },
+  "analysis": {
+    "outputs/transcription_prediction/comprehensive_metrics.csv": {
+      "sha256": "9b58160ad5e77aeaf54a5e58cee04e0c40d0c5cb74295909ea46f06d54ff3bae",
+      "size": 17686
+    },
+    "outputs/transcription_prediction/summary_table.csv": {
+      "sha256": "02d7c923f1079919697b79a791711d152e14650d099551afc4cc5478539aa7b5",
+      "size": 5551
+    },
+    "data/lafleur2022/raw/41467_2022_32829_MOESM5_ESM.xlsx": {
+      "sha256": "1ecea7264ba51ad7f6b51c716cccc18141cdb2f8c1b50fbeb5dfe3c6700b67e1",
+      "size": 21435336
+    },
+    "data/lafleur2022/process_lafleur2022.py": {
+      "sha256": "9c1500a689cf2cc59ccad2ae076252f065fa387207cfb9a7d8dd406d88f96ccf",
+      "size": 2980
+    },
+    "scripts/comprehensive_validation.py": {
+      "sha256": "39de48206d7408e3b041fa834de4ce69c94ce03b46eba3b13a5fff69f7f47cdd",
+      "size": 31996
+    },
+    "scripts/train_test_transcription.py": {
+      "sha256": "73d99a58a3b851899853e0babfb66537773dcdb2ebea449c6aa36a87b4ca1872",
+      "size": 17035
+    },
+    "scripts/train_test_translation.py": {
+      "sha256": "2b3f5fd4562da9ce878ffac4e94c8a82cc42eb9239e7e3ef83581ec9f53e08e7",
+      "size": 12348
+    },
+    "scripts/train_base_model.py": {
+      "sha256": "741d760c6737398b546e94e66601c9fd1df728af091c68888323fe076199c856",
+      "size": 8385
+    },
+    "src/architectures/dna_transformer.py": {
+      "sha256": "1fa6ab600139baad19dda50cf5839fa507921b63f0f65860fcc0c2e64f906ee3",
+      "size": 8824
+    },
+    "src/architectures/expression_predictor.py": {
+      "sha256": "7d76bbe016f8b859c44bb002e98d9ade4b75a7612e75d77a4f54af7553116eb8",
+      "size": 3058
+    }
+  },
+  "corpus": {
+    "repository": "https://huggingface.co/datasets/LCoppens/PromoterAtlas-data",
+    "revision": "92e1cc2255f58bcfa5179dd91d51b710f895d0e0",
+    "filename": "sequence_dataset.h5",
+    "linked_size": 29324502808,
+    "linked_etag": "468d76db09484fec9c32c13617dd2d3fc5fe0655d21b04051492746039586967",
+    "sha256": null,
+    "license": null
+  },
+  "evidence": {
+    "verified": [
+      "Both Zenodo ZIPs match deposited MD5, GitHub Main tag commits and bundled MIT notices (Lucas Coppens 2025).",
+      "SHA256 and sizes computed from retrieved bytes. Six identical checkpoints across archives.",
+      "Article and LaFleur 10.1038/s41467-022-32829-5 article state CC BY 4.0 subject to third-party exceptions."
+    ],
+    "published_only": [
+      "About 9M sequences of length 200 from 3371 species. One A100, about five days, 264 epochs.",
+      "80/10/10 split. Pearson r on inverse-transformed response. Kosuri test r 0.79."
+    ],
+    "assumptions": [
+      "Transcription split replay follows comprehensive_validation.py with one legacy NumPy seed 42 in fixed order.",
+      "CSV row ordinals identify records within pinned files only."
+    ],
+    "unresolved": [
+      "No original ID or split columns, Kosuri input files or individual neural predictions located.",
+      "No separate checkpoint permissions, HF corpus licence or complete per-source processed data terms established. No redistribution.",
+      "HF metadata only. README says ~2.3 GB. Linked size differs.",
+      "Paper masking and patience differ from base checkpoint metadata."
+    ]
+  },
+  "architecture": {
+    "input_channels": 4,
+    "width": 128,
+    "blocks": 8,
+    "heads": 8,
+    "expression_length": 86,
+    "output_channels": 4
+  }
+}
