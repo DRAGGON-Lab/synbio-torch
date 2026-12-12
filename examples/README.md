@@ -105,6 +105,11 @@ env -u VIRTUAL_ENV uv run python examples/eval_kosuri.py
 Step 3 writes [`kosuri_test_metrics.json`](kosuri_test_metrics.json) (test R²,
 MAE, and bootstrap CI per encoder × split) and `kosuri_predictions/<run>.npz`.
 
+## Urtecho 2018 categorical benchmark
+
+See [urtecho2018](urtecho2018/README.md) for the GSE108535 protocol,
+offline inputs, and measured results for the four regressions and neural network.
+
 ## Urtecho genome-wide promoter demonstration (faithful reproduction)
 
 A reproduction of the machine-learning section of Urtecho et al., *"Genome-wide
