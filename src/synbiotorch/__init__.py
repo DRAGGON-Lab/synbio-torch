@@ -10,6 +10,7 @@ Installed as ``synbio-torch``; imported as ``synbiotorch``, commonly::
 
 from __future__ import annotations
 
+from synbiotorch import config
 from synbiotorch.config import RunConfig
 from synbiotorch.data.corpus import build_corpus
 from synbiotorch.data.materialize import materialize
@@ -20,6 +21,7 @@ from synbiotorch.types import Alphabet, Design, Feature, Sequence
 __version__ = "0.1.0"
 
 __all__ = [
+    "config",
     "RunConfig",
     "Design",
     "Sequence",

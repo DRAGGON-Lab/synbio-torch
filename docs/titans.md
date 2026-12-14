@@ -38,8 +38,9 @@ and gates the result into the residual stream. A later token cannot affect an
 earlier read. A comparison of the two variants changes the entire block, so use
 the memory-mode comparisons **within each variant** to isolate the effect of writes.
 
-The [Python example](../examples/tutorials/titans_variants.py) calls
-`run_training` with a separate `RunConfig` for each variant and memory mode.
+The [Python example](../examples/tutorials/titans_variants.py) builds a
+`RunConfig` for each `titans.Variant` and `config.MemoryMode`. The
+[configuration guide](configuration.md) shows one complete run.
 Compare `adaptive` with `frozen` to test writes and `frozen` with `none` to
 test retrieval. The short runs use synthetic data to illustrate the API.
 

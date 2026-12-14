@@ -8,7 +8,8 @@ import torch
 from torch import Tensor, nn
 from torch.nn import functional as F
 
-from synbiotorch.config import MemoryMode, TitansArch
+from synbiotorch.config.training import MemoryMode
+from synbiotorch.models.titans.config import Arch
 from synbiotorch.models.titans.memory import NeuralMemory
 from synbiotorch.models.titans.state import NeuralMemoryState
 
@@ -218,7 +219,7 @@ class GatedMACBlock(_MACBase):
         return MACOutput(sequence, next_state, retrieval)
 
 
-def build_mac_block(config: TitansArch, d_model: int) -> MACBlock | GatedMACBlock:
+def build_mac_block(config: Arch, d_model: int) -> MACBlock | GatedMACBlock:
     block = MACBlock if config.variant == "mac" else GatedMACBlock
     return block(
         d_model,

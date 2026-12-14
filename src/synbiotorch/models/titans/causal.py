@@ -9,7 +9,8 @@ from typing import Mapping, Sequence, cast
 import torch
 from torch import Tensor, nn
 
-from synbiotorch.config import MemoryMode, TitansArch
+from synbiotorch.config.training import MemoryMode
+from synbiotorch.models.titans.config import Arch
 from synbiotorch.models.titans.mac import GatedMACBlock, MACBlock, build_mac_block
 from synbiotorch.models.titans.state import TitansState
 
@@ -25,7 +26,7 @@ class TitansCausalLM(nn.Module):
 
     def __init__(
         self,
-        config: TitansArch,
+        config: Arch,
         *,
         vocab_size: int,
         pad_token_id: int,

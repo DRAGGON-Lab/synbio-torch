@@ -14,7 +14,7 @@ from typing import Any, Callable
 
 from torch.utils.data import DataLoader, DistributedSampler
 
-from synbiotorch.config import RunConfig, TitansArch
+from synbiotorch.config import RunConfig
 from synbiotorch.data.corpus import build_corpus
 from synbiotorch.data.materialize import MaterializedCorpus, materialize
 from synbiotorch.datasets.causal_collator import CausalCollator
@@ -37,7 +37,7 @@ from synbiotorch.engine.callbacks import (
 from synbiotorch.engine.stateful import StatefulCausalBatchAdapter, StatefulCausalModel
 from synbiotorch.engine.trainer import Trainer
 from synbiotorch.exceptions import ConfigError
-from synbiotorch.models import build_model, requires_fixed_length
+from synbiotorch.models import build_model, requires_fixed_length, titans
 from synbiotorch.models.causal import CausalLMModel
 from synbiotorch.models.mlm import MaskedLMModel
 from synbiotorch.reproducibility import set_seed
@@ -291,7 +291,7 @@ def _run(config: RunConfig, ctx: DistContext, resume_from: str | Path | None) ->
             materialize(build_corpus(config.corpus), config.corpus.cache_dir, shard_size=config.corpus.shard_size)
         barrier(ctx)
 
-    if isinstance(config.model.arch, TitansArch):
+    if isinstance(config.model.arch, titans.Arch):
         data = prepare_data(config)
         model, train_loader, val_loader, adapter, val_adapter = _build_stateful_run(
             config, data, segment_length=config.model.arch.segment_length

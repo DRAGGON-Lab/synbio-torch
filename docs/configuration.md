@@ -1,14 +1,34 @@
 # Configuration reference
 
-A run is fully specified by one YAML file validated into a `RunConfig`
-(`synbiotorch.config`). Every field has a default, so configs only need to state
-what differs. The resolved config is written to `<output_dir>/config.resolved.yaml`
-at the start of each run.
+Build a `RunConfig` in Python or load one from YAML. Both paths validate the
+same fields and write `<output_dir>/config.resolved.yaml` when training starts.
+
+Use `synbiotorch.config` for shared settings and `synbiotorch.models.titans`
+for the TITANS architecture. The architecture constructor supplies the
+`family` tag automatically.
 
 ```python
-from synbiotorch import RunConfig
-config = RunConfig.from_yaml("examples/tutorials/configs/train_graph.yaml")
+import synbiotorch as sbt
+from synbiotorch import config
+from synbiotorch.models import titans
+
+run = sbt.RunConfig(
+    corpus=config.Corpus(source="synthetic", n=16),
+    tokenizer=config.Tokenizer(kind="nonoverlap_kmer", k=1),
+    model=config.Model(
+        hidden_size=8,
+        arch=titans.Arch(variant="gated_mac", num_layers=1, num_attention_heads=2, segment_length=8),
+    ),
+    task=config.Task(kind="causal"),
+    stream=config.Stream(memory_mode="adaptive", gradient_horizon=2),
+    train=config.Train(batch_size=2, max_steps=2, amp=False, precision="fp32"),
+)
 ```
+
+To load a file, use `sbt.RunConfig.from_yaml("examples/tutorials/configs/train_graph.yaml")`.
+The original names such as `config.ModelConfig` and `config.TitansArch` refer
+to the same classes as `config.Model` and `titans.Arch`. Existing YAML files
+keep the same field names.
 
 ## Top level
 

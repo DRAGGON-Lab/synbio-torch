@@ -85,11 +85,15 @@ also has a `forward(input_ids, attention_mask)`, so a structural check could not
 tell the two apart, and `SequenceModel` needs that distinction to know how to
 read the output.
 
-Add a config member with a `family` literal and `extra="forbid"`, include it in
-`ArchUnion` (`synbiotorch.config`), and register the builder in
-`build_architecture` (`synbiotorch.models`). Pick a `pooling` default in the
-arch member: poolers are parameter-free and interchangeable
-(`synbiotorch.models.pooling`), and `output_dim` is what sizes the head. A
+Define a Pydantic architecture with a `family` literal and `extra="forbid"`.
+For a family with its own package, keep the schema alongside the model, as in
+`synbiotorch.models.titans.config`. The schema must load before `RunConfig`
+and the model builders. Add the schema to `ArchUnion` in `synbiotorch.config.model`
+and register the backbone in `synbiotorch.models.factory.build_architecture`.
+
+Choose a `pooling` default in the architecture schema. The interchangeable
+poolers in `synbiotorch.models.pooling` have no trainable parameters, and
+their `output_dim` determines the input width of the head. A
 pooler whose width depends on sequence length (like `flatten`) must also be
 reported by `requires_fixed_length`, so batches are padded to a constant length
 rather than to their own longest member.

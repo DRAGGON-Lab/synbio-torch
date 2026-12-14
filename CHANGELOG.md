@@ -8,6 +8,8 @@ follow semantic versioning.
 
 ### Added
 
+- Typed Python constructors such as `config.Model`, `config.Stream` and
+  `titans.Arch`. Existing configuration imports and YAML fields still work.
 - **`family: titans`** with the original `mac` and a `gated_mac` variant,
   configurable segment length, non-overlapping k-mer tokenization, ordered
   windows, checkpointed stream cursors and states, and segment-aware sampling.

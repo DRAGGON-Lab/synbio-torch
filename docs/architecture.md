@@ -64,7 +64,7 @@ writing checkpoints and metrics.
 
 | Layer | Module | Responsibility |
 |-------|--------|----------------|
-| Config | `synbiotorch.config` | One Pydantic `RunConfig` per run; validated, serialized. |
+| Config | `synbiotorch.config` | `RunConfig` combines the data, model and training settings and validates their compatibility. |
 | Sources | `synbiotorch.sources` | Corpus sources (FASTA, table, GenBank, SBOL, sbol-db, synthetic), each normalizing to `Design`. |
 | Data | `synbiotorch.data` | The `Corpus` protocol, `build_corpus`, and sharded Parquet materialization. |
 | Tokenize | `synbiotorch.tokenize` | `hf` / overlapping k-mer / lossless non-overlapping k-mer / `char` behind one protocol. |

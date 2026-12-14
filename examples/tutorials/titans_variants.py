@@ -2,42 +2,33 @@
 
 from itertools import product
 
-from synbiotorch import RunConfig, run_training
-from synbiotorch.config import (
-    CorpusConfig,
-    MemoryMode,
-    ModelConfig,
-    StreamConfig,
-    TaskConfig,
-    TitansArch,
-    TitansVariant,
-    TokenizerConfig,
-    TrainConfig,
-)
+import synbiotorch as sbt
+from synbiotorch import config
+from synbiotorch.models import titans
 
 
-def build_config(variant: TitansVariant, memory_mode: MemoryMode) -> RunConfig:
-    return RunConfig(
+def build_config(variant: titans.Variant, memory_mode: config.MemoryMode) -> sbt.RunConfig:
+    return sbt.RunConfig(
         seed=42,
         output_dir=f"runs/titans/{variant}/{memory_mode}",
-        corpus=CorpusConfig(source="synthetic", n=16, synthetic_seed=7),
-        tokenizer=TokenizerConfig(kind="nonoverlap_kmer", k=1),
-        model=ModelConfig(
+        corpus=config.Corpus(source="synthetic", n=16, synthetic_seed=7),
+        tokenizer=config.Tokenizer(kind="nonoverlap_kmer", k=1),
+        model=config.Model(
             hidden_size=8,
-            arch=TitansArch(variant=variant, num_layers=1, num_attention_heads=2, segment_length=8),
+            arch=titans.Arch(variant=variant, num_layers=1, num_attention_heads=2, segment_length=8),
         ),
-        task=TaskConfig(kind="causal"),
+        task=config.Task(kind="causal"),
         # Keep two segments connected so MAC writes can affect the next segment's loss.
-        stream=StreamConfig(memory_mode=memory_mode, gradient_horizon=2),
-        train=TrainConfig(batch_size=2, max_steps=2, eval_every_n_steps=2, amp=False, precision="fp32"),
+        stream=config.Stream(memory_mode=memory_mode, gradient_horizon=2),
+        train=config.Train(batch_size=2, max_steps=2, eval_every_n_steps=2, amp=False, precision="fp32"),
     )
 
 
 def main() -> None:
-    variants: tuple[TitansVariant, ...] = ("mac", "gated_mac")
-    modes: tuple[MemoryMode, ...] = ("adaptive", "frozen", "none")
+    variants: tuple[titans.Variant, ...] = ("mac", "gated_mac")
+    modes: tuple[config.MemoryMode, ...] = ("adaptive", "frozen", "none")
     for variant, mode in product(variants, modes):
-        metrics = run_training(build_config(variant, mode))
+        metrics = sbt.run_training(build_config(variant, mode))
         print(f"{variant} {mode} val_bits_per_base={metrics['val_bits_per_base']:.4f}")
 
 

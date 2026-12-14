@@ -18,11 +18,11 @@ import torch
 from torch import Tensor
 from torch.utils.data import DataLoader
 
-from synbiotorch.config import TitansArch, TrainConfig
+from synbiotorch import config
 from synbiotorch.datasets import EncodedTokenStream, OrderedStreamWindowDataset, materialize_encoded_streams
 from synbiotorch.engine.stateful import StatefulCausalBatchAdapter
 from synbiotorch.engine.trainer import Trainer
-from synbiotorch.models.titans import TitansCausalLM
+from synbiotorch.models import titans
 from synbiotorch.reproducibility import set_seed
 from synbiotorch.tasks.causal import CausalLMTask
 
@@ -133,8 +133,8 @@ def main() -> None:
     train_adapter = CountingStatefulAdapter()
     validation_adapter = CountingStatefulAdapter()
     set_seed(args.seed)
-    model = TitansCausalLM(
-        TitansArch(
+    model = titans.TitansCausalLM(
+        titans.Arch(
             num_layers=1,
             num_attention_heads=2,
             persistent_tokens=2,
@@ -147,7 +147,7 @@ def main() -> None:
     trainer = Trainer(
         model,
         CausalLMTask(),
-        TrainConfig(batch_size=args.batch_size, max_steps=args.steps, amp=False, precision="fp32"),
+        config.Train(batch_size=args.batch_size, max_steps=args.steps, amp=False, precision="fp32"),
         batch_adapter=train_adapter,
         val_batch_adapter=validation_adapter,
         device=torch.device("cpu"),
