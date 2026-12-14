@@ -17,10 +17,10 @@ in-process by native [sbol-rs](https://github.com/marpaia/sbol-rs) bindings.
 | Axis | Options |
 |------|---------|
 | **Data sources** | labeled **FASTA**, CSV/TSV **tables**, **GenBank**, **SBOL** (2 & 3), the sbol-db REST API, or a **synthetic** generator; loaded in-memory or **streamed** from sharded Parquet for corpora larger than RAM |
-| **Tokenizers** | pretrained HuggingFace (`hf`), overlapping k-mer, or character-level over a nucleotide **or protein** alphabet (encode + decode) |
+| **Tokenizers** | pretrained HuggingFace (`hf`), overlapping or lossless non-overlapping k-mer, or character-level over a nucleotide **or protein** alphabet |
 | **Modalities** | `sequence`, `structure_aware` (feature boundaries), `graph` (PyG composition transformer) |
 | **Objectives** | `supervised` / `frozen` heads, `mlm` and `causal` pretraining (from-scratch or continued) |
-| **Architectures** | **transformer** (from-scratch or pretrained; absolute or **RoPE** positions — `gpt_neox`/`llama`/`modernbert` — SDPA/FlashAttention, configurable context length), **conv** (1D motif scanner), or **graph** (PyG); configurable pooling |
+| **Architectures** | **transformer** (from-scratch or pretrained; absolute or **RoPE** positions — `gpt_neox`/`llama`/`modernbert` — SDPA/FlashAttention, configurable context length), **conv** (1D motif scanner), **graph** (PyG), and explicit-state **TITANS Memory-as-Context**. Sequence heads support configurable pooling. |
 | **Generation** | autoregressive sampling (temperature / top-k / top-p) and design completion from a causal backbone (`synbiotorch generate`) |
 | **Engine** | raw-PyTorch loop, epoch- or **step-budgeted**; AMP (`fp16`/`bf16`), gradient accumulation/clipping, gradient checkpointing, `torch.compile`; **resumable** checkpoints; early stopping; LR schedule |
 | **Scaling** | token **packing**, multi-GPU **DDP** (data-parallel) via `torchrun` |
@@ -90,6 +90,7 @@ Browse the [tutorials](examples/tutorials/README.md) and [scientific benchmarks]
 | [`finetune_structure_aware.yaml`](examples/tutorials/configs/finetune_structure_aware.yaml) | Sequence + feature-boundary markers. |
 | [`train_graph.yaml`](examples/tutorials/configs/train_graph.yaml) | Graph transformer over the composition graph. |
 | [`pretrain_causal_long.yaml`](examples/tutorials/configs/pretrain_causal_long.yaml) | Long-context causal pretraining: RoPE decoder, SDPA, streamed + packed corpus. |
+| [`pretrain_titans.yaml`](examples/tutorials/configs/pretrain_titans.yaml) | TITANS MAC causal pretraining over ordered genomic streams. |
 | [`finetune_protein.yaml`](examples/tutorials/configs/finetune_protein.yaml) | Protein regression from a labeled CSV table with the protein char tokenizer. |
 | [`benchmark_dna_classification.yaml`](examples/tutorials/configs/benchmark_dna_classification.yaml) | Genomics-ML benchmark shape: a labeled table fed to a pretrained DNA backbone for classification. |
 | [`ingest_genbank.yaml`](examples/tutorials/configs/ingest_genbank.yaml) | Import GenBank to the Parquet cache via the native binding. |
@@ -122,6 +123,7 @@ checkpoint as a model artifact.
 | [configuration.md](https://github.com/marpaia/synbio-torch/blob/master/docs/configuration.md) | Complete `RunConfig` reference. |
 | [data.md](https://github.com/marpaia/synbio-torch/blob/master/docs/data.md) | Data sources, native parsing, materialization, fixtures. |
 | [backbones.md](https://github.com/marpaia/synbio-torch/blob/master/docs/backbones.md) | Choosing/loading backbones and environment constraints. |
+| [titans.md](docs/titans.md) | MAC variants, fast-memory state and ordered execution. |
 | [extending.md](https://github.com/marpaia/synbio-torch/blob/master/docs/extending.md) | Adding a tokenizer, encoder, task, callback, or data source. |
 
 Release history is in [CHANGELOG.md](https://github.com/marpaia/synbio-torch/blob/master/CHANGELOG.md).

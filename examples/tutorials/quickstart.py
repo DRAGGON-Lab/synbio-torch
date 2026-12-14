@@ -8,22 +8,24 @@ memory) and finishes in seconds on CPU. Demonstrates the Python API:
 
 from __future__ import annotations
 
-import synbiotorch as st
+import synbiotorch as sbt
+from synbiotorch import config
 
 
 def main() -> None:
-    config = st.RunConfig.model_validate(
-        {
-            "seed": 0,
-            "output_dir": "runs/quickstart",
-            "corpus": {"source": "synthetic", "n": 200, "label_key": "strength"},
-            "encoder": {"kind": "graph"},
-            "model": {"hidden_size": 32, "arch": {"num_hidden_layers": 2, "num_attention_heads": 4}},
-            "task": {"kind": "supervised", "objective": "regression"},
-            "train": {"batch_size": 16, "epochs": 40, "lr": 1.0e-3, "amp": False},
-        }
+    run = sbt.RunConfig(
+        seed=0,
+        output_dir="runs/quickstart",
+        corpus=config.CorpusConfig(source="synthetic", n=200, label_key="strength"),
+        encoder=config.EncoderConfig(kind="graph"),
+        model=config.ModelConfig(
+            hidden_size=32,
+            arch=config.GraphArch(family="graph", num_hidden_layers=2, num_attention_heads=4),
+        ),
+        task=config.TaskConfig(kind="supervised", objective="regression"),
+        train=config.TrainConfig(batch_size=16, epochs=40, lr=1.0e-3, amp=False),
     )
-    metrics = st.run_training(config)
+    metrics = sbt.run_training(run)
     print("final metrics:", metrics)
 
 

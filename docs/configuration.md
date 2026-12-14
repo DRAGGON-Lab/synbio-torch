@@ -1,14 +1,31 @@
 # Configuration reference
 
-A run is fully specified by one YAML file validated into a `RunConfig`
-(`synbiotorch.config`). Every field has a default, so configs only need to state
-what differs. The resolved config is written to `<output_dir>/config.resolved.yaml`
-at the start of each run.
+Build a `RunConfig` in Python or load one from YAML. Both paths validate the
+same fields and write `<output_dir>/config.resolved.yaml` when training starts.
+
+Use `synbiotorch.config` for shared settings and `synbiotorch.models.titans`
+for the TITANS architecture. The architecture constructor supplies the
+`family` tag automatically.
 
 ```python
-from synbiotorch import RunConfig
-config = RunConfig.from_yaml("examples/tutorials/configs/train_graph.yaml")
+import synbiotorch as sbt
+from synbiotorch import config
+from synbiotorch.models import titans
+
+run = sbt.RunConfig(
+    corpus=config.CorpusConfig(source="synthetic", n=16),
+    tokenizer=config.TokenizerConfig(kind="nonoverlap_kmer", k=1),
+    model=config.ModelConfig(
+        hidden_size=8,
+        arch=titans.Arch(variant="gated_mac", num_layers=1, num_attention_heads=2, segment_length=8),
+    ),
+    task=config.TaskConfig(kind="causal"),
+    stream=config.StreamConfig(memory_mode="adaptive", gradient_horizon=2),
+    train=config.TrainConfig(batch_size=2, max_steps=2, amp=False, precision="fp32"),
+)
 ```
+
+To load a file, use `sbt.RunConfig.from_yaml("examples/tutorials/configs/train_graph.yaml")`.
 
 ## Top level
 
@@ -23,6 +40,7 @@ config = RunConfig.from_yaml("examples/tutorials/configs/train_graph.yaml")
 | `model` | object | defaults | Backbone + architecture. |
 | `task` | object | defaults | Training objective. |
 | `packing` | object | defaults | Token packing for LM pretraining (off by default). |
+| `stream` | object | defaults | Ordered, identity-preserving execution for stateful models (off by default). Distinct from generic Parquet `streaming`. |
 | `splits` | object | defaults | Train/val/test partitioning. |
 | `train` | object | defaults | Optimization loop. |
 | `wandb` | object | defaults | Weights & Biases tracking (disabled by default). |
@@ -55,7 +73,7 @@ See [data.md](data.md) for the corpus sources in depth.
 
 | Field | Type | Default | Notes |
 |-------|------|---------|-------|
-| `kind` | `hf` \| `kmer` \| `char` | `hf` | `hf` wraps any HuggingFace `AutoTokenizer`; `kmer` is overlapping k-mers; `char` is IUPAC character-level. |
+| `kind` | `hf` \| `kmer` \| `nonoverlap_kmer` \| `char` | `hf` | `nonoverlap_kmer` is the lossless fixed-vocabulary tokenizer used by TITANS; canonical chunks use one token and ambiguous/trailing bases fall back individually. |
 | `k` | int | `6` | k-mer size (`kmer` only). |
 | `stride` | int | `1` | k-mer stride (`kmer` only). |
 | `max_length` | int | `512` | Max tokens per sequence. |
@@ -72,6 +90,9 @@ See [data.md](data.md) for the corpus sources in depth.
 
 ## `model`
 
+Set the architecture family under `model.arch.family`. Unknown fields under
+`model` raise a validation error.
+
 | Field | Type | Default | Notes |
 |-------|------|---------|-------|
 | `backbone` | str | `zhihan1996/DNABERT-2-117M` | Hub id **or** local path to a saved backbone (e.g. from an MLM run). Used when `from_scratch: false`. |
@@ -80,17 +101,15 @@ See [data.md](data.md) for the corpus sources in depth.
 | `from_scratch` | bool | `false` | Build an untrained encoder from `arch` instead of loading pretrained weights. **Transformer only** — the other families have no pretrained weights, so they are always built from `arch` and omit this. |
 | `arch` | object | defaults | Architecture, discriminated by `arch.family`. |
 
-Which fields apply depends on the family:
+| Field | `transformer` | `conv` | `graph` | `titans` |
+|-------|---------------|--------|---------|----------|
+| `dropout` | yes | yes | yes | n/a |
+| `from_scratch` | yes | implied | implied | implied |
+| `backbone` | yes | n/a | n/a | n/a |
+| `hidden_size` | yes | n/a — width comes from `arch.channels` | yes | yes |
 
-| Field | `transformer` | `conv` | `graph` |
-|-------|---------------|--------|---------|
-| `dropout` | yes | yes | yes |
-| `from_scratch` | yes | implied, omit | implied, omit |
-| `backbone` | yes | n/a | n/a |
-| `hidden_size` | yes | n/a — width comes from `arch.channels` | yes |
-
-Setting an inapplicable field explicitly is a `ConfigError` rather than silently
-ignored, so a resolved config never records a value the run did not use.
+The resolved TITANS model omits `backbone` and `dropout`. Setting a non-default
+value for either field raises `ConfigError`.
 
 ### `model.arch`
 
@@ -101,8 +120,7 @@ default to `transformer`, except under `encoder.kind: graph`, which defaults to
 #### `family: transformer`
 
 `model_type` selects any HuggingFace architecture — `bert`/`modernbert` for MLM,
-`gpt2`/`gpt_neox`/`llama` for causal. The only family supporting `task.kind`
-`mlm`, `causal` and `frozen`, and the only one `packing` applies to.
+`gpt2`/`gpt_neox`/`llama` for causal. Only transformer models support `mlm` and token packing.
 
 | Field | Type | Default | Notes |
 |-------|------|---------|-------|
@@ -146,11 +164,32 @@ when `encoder.kind: graph`; takes its width from `model.hidden_size`.
 `train.gradient_checkpointing` is a no-op for families without the HuggingFace
 hook (`conv`, `graph`).
 
+#### `family: titans`
+
+TITANS uses the `causal` objective, the `sequence` encoder and the
+`nonoverlap_kmer` tokenizer. Ordered streams are enabled automatically.
+See [TITANS](titans.md) for the two blocks and their gradient horizons.
+
+| Field | Type | Default | Notes |
+|-------|------|---------|-------|
+| `family` | `titans` | — | Required. |
+| `variant` | `mac` \| `gated_mac` | `mac` | Read incoming memory only, or also read and gate each post-update result. |
+| `num_layers` | int | `4` | Number of MAC blocks. |
+| `num_attention_heads` | int | `4` | Attention heads; must divide `model.hidden_size`. |
+| `persistent_tokens` | int | `4` | Learned persistent tokens in each `[P; H; Z]` attention layout. |
+| `segment_length` | int | `32` | Positive number of tokens per segment. |
+| `memory_expansion_factor` | int | `4` | Hidden expansion of the functional residual-memory MLP. |
+| `projection_kernel_size` | int | `4` | Causal depthwise Q/K/V projection kernel. |
+| `alpha_initial` | float | `0.001` | Initial memory-decay gate. |
+| `eta_initial` | float | `0.9` | Initial surprise-momentum gate. |
+| `theta_initial` | float | `0.001` | Initial surprise-gradient step gate. |
+| `tie_embeddings` | bool | `true` | Tie token embeddings to the causal LM head. |
+
 ## `task`
 
 | Field | Type | Default | Notes |
 |-------|------|---------|-------|
-| `kind` | `supervised` \| `frozen` \| `mlm` \| `causal` | `frozen` | `frozen` trains a head over a frozen backbone; `supervised` fine-tunes end to end; `mlm` is masked-LM pretraining; `causal` is decoder next-token pretraining (set a decoder `model.arch.model_type`, e.g. `gpt2`). |
+| `kind` | `supervised` \| `frozen` \| `mlm` \| `causal` | `frozen` | `frozen` trains a head over a frozen backbone; `supervised` fine-tunes end to end; `mlm` is masked-LM pretraining; `causal` is decoder next-token pretraining (a transformer decoder or TITANS). |
 | `objective` | `regression` \| `classification` | `regression` | Supervised head + loss. |
 | `num_classes` | int | `null` | **Required** for `classification`. |
 | `target_transform` | `none` \| `log1p` | `none` | `log1p` trains regression in log space and reports metrics in the original space. |
@@ -164,6 +203,18 @@ See [capabilities.md](capabilities.md) for how modality and objective combine.
 |-------|------|---------|-------|
 | `enabled` | bool | `false` | Concatenate tokenized documents into fixed-length blocks with no padding, so every position carries signal. The training unit becomes a block, not a document. For `task.kind: mlm` or `causal`, used with `streaming`. |
 | `block_size` | int | `512` | Tokens per packed block. Must be ≤ `model.arch.max_position_embeddings`. |
+
+## `stream`
+
+This section is for recurrent/fast-weight model state, while top-level
+`streaming` is only an input-loading strategy. It currently applies to TITANS.
+
+| Field | Type | Default | Notes |
+|-------|------|---------|-------|
+| `enabled` | bool | `false` | Defaults to `true` for TITANS, which requires ordered windows. |
+| `gradient_horizon` | int | `3` | Number of consecutive segments linked by autograd before state is detached. |
+| `memory_mode` | `adaptive` \| `frozen` \| `none` | `adaptive` | Read/write memory, read-only memory, or zero retrieval/no update. |
+| `shuffle_streams` | bool | `true` | Seeded shuffle of whole stream assignment; never shuffles tokens within a stream. |
 
 ## `splits`
 
@@ -198,9 +249,9 @@ record — both reproducible across runs.
 | `early_stop` | object | `null` | Omit to disable. |
 
 Checkpoints (`best.pt`, `last.pt`) carry full optimizer/scheduler/scaler/RNG
-state. Resume a run with `synbiotorch train <config> --resume <output_dir>/last.pt`;
-it continues from the next epoch boundary after the checkpointed one, with the
-step counter and LR schedule intact.
+state. TITANS checkpoints additionally carry the ordered-dataset cursor and
+active neural-memory states, so they resume at the next unseen window. Resume a
+run with `synbiotorch train <config> --resume <output_dir>/last.pt`.
 
 ### `train.distributed`
 

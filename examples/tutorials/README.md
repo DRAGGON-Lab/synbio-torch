@@ -24,6 +24,7 @@ synbiotorch train examples/tutorials/configs/<name>.yaml
 | [`train_graph.yaml`](configs/train_graph.yaml) | Graph transformer regression | synthetic | `WANDB_API_KEY` (or set `wandb.enabled: false`) |
 | [`finetune_structure_aware.yaml`](configs/finetune_structure_aware.yaml) | Structure-aware regression (from scratch) | synthetic | `WANDB_API_KEY` (or set `wandb.enabled: false`) |
 | [`pretrain_mlm.yaml`](configs/pretrain_mlm.yaml) | From-scratch MLM pretraining | sbol-db | a running sbol-db at `base_url` |
+| [`pretrain_titans.yaml`](configs/pretrain_titans.yaml) | TITANS MAC causal pretraining | genomic FASTA | replace `corpus.path` with a long-sequence FASTA |
 | [`finetune_expression.yaml`](configs/finetune_expression.yaml) | Frozen DNABERT-2 → regression | sbol-db | a running sbol-db, plus DNABERT-2 (Linux/GPU — see [backbones](../../docs/backbones.md)) |
 | [`finetune_protein.yaml`](configs/finetune_protein.yaml) | Protein regression (from scratch) | [`data/protein_activity.csv`](data/protein_activity.csv) | none — runs offline |
 | [`benchmark_dna_classification.yaml`](configs/benchmark_dna_classification.yaml) | DNA sequence classification | [`data/promoter_strength.csv`](data/promoter_strength.csv) | DNABERT-2 from the hub (network) |
@@ -32,6 +33,27 @@ synbiotorch train examples/tutorials/configs/<name>.yaml
 The `synthetic` and CSV configs are the quickest way to see the full pipeline end
 to end. To point a config at your own data, change the `corpus` section (see
 [configuration](../../docs/configuration.md) and [data sources](../../docs/data.md)).
+
+## TITANS
+
+The domain-neutral TITANS systems probe needs no corpus download. It exercises
+the immutable mmap stream store, stateful training, validation, and exact
+represented-unit BPB reporting:
+
+```bash
+uv run python examples/tutorials/titans_systems_probe.py --tokens-per-stream 4096 --steps 10
+```
+
+The [TITANS variants example](titans_variants.py) builds a typed `RunConfig`
+for each block and memory mode on synthetic data. Each call to `run_training` takes
+two optimizer steps and writes its own config, metrics and checkpoint under
+`runs/titans/`.
+
+```bash
+uv run python examples/tutorials/titans_variants.py
+```
+
+See [TITANS](../../docs/titans.md) for the block definitions and memory modes.
 
 ## GenBank and SBOL
 

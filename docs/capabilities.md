@@ -15,6 +15,7 @@ Architecture is independent of modality: `encoder.kind` decides the batch shape,
 | `transformer` | HuggingFace encoder/decoder, pretrained or from scratch | all | [hollerer_scratch_char.yaml](../examples/benchmarks/hollerer2020/transformers/configs/hollerer_scratch_char.yaml) |
 | `conv` | 1D convolutional motif scanner | `supervised` | [urtecho_reg_cnn.yaml](../examples/benchmarks/urtecho2020/models/configs/urtecho_reg_cnn.yaml) |
 | `graph` | PyG attention network (`TransformerConv`) | `supervised`, `frozen` | [train_graph.yaml](../examples/tutorials/configs/train_graph.yaml) |
+| `titans` | Stateful MAC or gated MAC with ordered segments | `causal` | [pretrain_titans.yaml](../examples/tutorials/configs/pretrain_titans.yaml) |
 
 Convolution plus pooling is position-invariant by construction, which suits
 regulatory DNA — promoter elements are short motifs at variable offsets — and
@@ -66,6 +67,10 @@ All three produce batches consumed by one training engine through a
   which completes a design from a prefix (greedy with `--temperature 0`, or sampled
   with `--temperature`/`--top-k`/`--top-p`). The same is available in Python as
   `st.generate_sequence(model, tokenizer, prompt, max_new_tokens=...)`.
+- **TITANS MAC causal** (`model.arch.family: titans`) carries an explicit neural
+  fast-memory state across ordered segments. It uses the same causal
+  task and engine, but an identity-preserving stream dataset and stateful batch
+  adapter; see [titans.md](titans.md).
 
 ## Pretrain, then fine-tune
 
@@ -86,6 +91,7 @@ MLM supports two modes via `model.from_scratch`:
 |-----------|-------------|
 | `hf` | Any pretrained HuggingFace `AutoTokenizer` (DNABERT-2, Nucleotide Transformer, …), wrapped behind the library's tokenizer protocol. |
 | `kmer` | Overlapping k-mers over `{A,C,G,T}`; ambiguous bases map to `<unk>`. |
+| `nonoverlap_kmer` | Lossless non-overlapping canonical k-mers with single-base fallback; `k: 6` has 4,103 ids. |
 | `char` | Character-level over a nucleotide (IUPAC) or protein alphabet (`tokenizer.alphabet`). |
 
 All expose the same protocol (`vocab_size`, `pad_token_id`, `mask_token_id`,
@@ -127,3 +133,6 @@ prediction and a model trained on a motif regenerates it (`test_causal.py`); a
 RoPE decoder learns and runs past an absolute model's context limit
 (`test_long_context.py`); and 2-rank DDP matches single-process training
 bit-for-bit (`test_distributed.py`).
+TITANS tests additionally prove causal isolation, the exact fast-weight update,
+higher-order gradients, stream isolation, and state-plus-cursor resume parity
+(`test_titans.py`).

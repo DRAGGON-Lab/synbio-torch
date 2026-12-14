@@ -34,6 +34,7 @@ def _cmd_train(args: argparse.Namespace) -> int:
 def _cmd_generate(args: argparse.Namespace) -> int:
     config = RunConfig.from_yaml(args.config)
     tokenizer = build_tokenizer(config.tokenizer)
+    arch = transformer_arch(config.model, what="CLI generation")
     model = build_model(
         config.model, TaskConfig(kind="causal"), vocab_size=tokenizer.vocab_size, pad_token_id=tokenizer.pad_token_id
     )
@@ -49,7 +50,7 @@ def _cmd_generate(args: argparse.Namespace) -> int:
                 temperature=args.temperature,
                 top_k=args.top_k,
                 top_p=args.top_p,
-                max_context=transformer_arch(config.model, what="generation").max_position_embeddings,
+                max_context=arch.max_position_embeddings,
                 seed=seed,
             )
         )

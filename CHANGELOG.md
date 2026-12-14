@@ -8,6 +8,10 @@ follow semantic versioning.
 
 ### Added
 
+- **`family: titans`** with `mac` and `gated_mac` variants,
+  configurable segment length, non-overlapping k-mer tokenization, ordered
+  windows, checkpointed stream cursors and states, and segment-aware sampling.
+  Use `titans.Arch` and `config.StreamConfig` to configure it in Python.
 - **Model architecture is now a plug point.** `model.arch` is a tagged union on
   `family`, joining tokenizers, encoders, tasks, callbacks, batch modalities and
   data sources as a protocol-plus-factory axis. Adding a family is one config

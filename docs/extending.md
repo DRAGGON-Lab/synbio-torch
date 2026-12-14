@@ -63,7 +63,7 @@ matching collator — `supervised` pads, `mlm` masks, `causal` shifts targets.
 ## Add a model architecture
 
 Architectures are a family under `model.arch`, discriminated by `family`.
-Subclass `SequenceBackbone` (`synbiotorch.models.conv`):
+For a pooled sequence model, subclass `SequenceBackbone` (`synbiotorch.models.conv`).
 
 ```python
 class MyBackbone(SequenceBackbone):
@@ -85,11 +85,15 @@ also has a `forward(input_ids, attention_mask)`, so a structural check could not
 tell the two apart, and `SequenceModel` needs that distinction to know how to
 read the output.
 
-Add a config member with a `family` literal and `extra="forbid"`, include it in
-`ArchUnion` (`synbiotorch.config`), and register the builder in
-`build_architecture` (`synbiotorch.models`). Pick a `pooling` default in the
-arch member: poolers are parameter-free and interchangeable
-(`synbiotorch.models.pooling`), and `output_dim` is what sizes the head. A
+Define a Pydantic architecture with a `family` literal and `extra="forbid"`.
+For a family with its own package, keep the schema alongside the model, as in
+`synbiotorch.models.titans.config`. The schema must load before `RunConfig`
+and the model builders. Add the schema to `ArchUnion` in `synbiotorch.config.model`
+and register the backbone in `synbiotorch.models.factory.build_architecture`.
+
+Choose a `pooling` default in the architecture schema. The interchangeable
+poolers in `synbiotorch.models.pooling` have no trainable parameters, and
+their `output_dim` determines the input width of the head. A
 pooler whose width depends on sequence length (like `flatten`) must also be
 reported by `requires_fixed_length`, so batches are padded to a constant length
 rather than to their own longest member.
@@ -100,6 +104,14 @@ Architecture is independent of **modality**: `encoder.kind` decides the batch
 shape, `model.arch.family` decides what consumes it. The `graph` family is a
 family in the same union, but it takes a PyG `Data` rather than token ids, so it
 is built by `build_graph_model` and paired with `GraphBatchAdapter`.
+
+For a stateful causal model, follow the TITANS dispatch in `build_model`. The
+model supplies `initial_state`, `forward_segment` and `state_from_dict`.
+Each call returns logits and one replacement state per row.
+`StatefulCausalBatchAdapter` processes only active rows, and `StreamStateStore`
+owns stream identity, detachment and removal. Pass `state_from_dict=model.state_from_dict`
+when constructing an adapter that will restore checkpoints. The training
+pipeline does this automatically and uses a separate adapter for validation.
 
 ## Add a callback
 

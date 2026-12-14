@@ -28,6 +28,7 @@ examples/tutorials/data/normalized/
 
 # Locally downloaded third-party datasets (not redistributed; see prepare scripts)
 data/
+!src/synbiotorch/data/
 !examples/tutorials/data/
 examples/tutorials/data/*
 !examples/tutorials/data/demo_tu.gb

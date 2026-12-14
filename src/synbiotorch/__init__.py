@@ -10,16 +10,18 @@ Installed as ``synbio-torch``; imported as ``synbiotorch``, commonly::
 
 from __future__ import annotations
 
+from synbiotorch import config
 from synbiotorch.config import RunConfig
 from synbiotorch.data.corpus import build_corpus
 from synbiotorch.data.materialize import materialize
-from synbiotorch.generate import generate, generate_sequence
+from synbiotorch.generate import generate, generate_sequence, generate_titans
 from synbiotorch.pipeline import prepare_data, run_training
 from synbiotorch.types import Alphabet, Design, Feature, Sequence
 
 __version__ = "0.1.0"
 
 __all__ = [
+    "config",
     "RunConfig",
     "Design",
     "Sequence",
@@ -31,5 +33,6 @@ __all__ = [
     "materialize",
     "generate",
     "generate_sequence",
+    "generate_titans",
     "__version__",
 ]
