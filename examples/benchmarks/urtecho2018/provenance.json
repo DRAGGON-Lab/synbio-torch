@@ -1,0 +1,15 @@
+{
+  "doi": "10.1021/acs.biochem.7b01069",
+  "geo": "GSE108535",
+  "source_directory": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE108nnn/GSE108535/suppl/",
+  "sha256": {
+    "GSE108535_barcode_counts_normalized.txt.gz": "8a613a4c71df1db89f2107ae8a1489a173c88498a23b3f694377b80926b51ae2",
+    "GSE108535_barcode_mapping.txt.gz": "b1d82403972a089dd571040563621d7c5317af5bac565668f8e9480ea6ee6e73",
+    "GSE108535_sigma70_variant_data.txt.gz": "f052b1e9983c13044848cba4c958667fe2c7f55f855e12f89216719bc74f7254"
+  },
+  "measured": 10898,
+  "original_assignments": null,
+  "protocol_seed": 42,
+  "reproduction_splits_sha256": "77220bde34152f118018423cd70d22d5e235b47ad4c7e6b540b0c0ef9ce02f02",
+  "archived_study_commit": "933f52d4059f5c2c9f360fadec8194fcde073127"
+}

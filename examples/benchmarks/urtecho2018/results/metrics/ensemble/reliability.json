@@ -1,0 +1,84 @@
+{
+  "measured": 10898,
+  "positive_all_replicates": 10887,
+  "zero_counts_by_replicate": [
+    0,
+    0,
+    5,
+    6
+  ],
+  "matched": 10898,
+  "max_absolute_error": 6.750155989720952e-14,
+  "median_absolute_error": 3.0531133177191805e-16,
+  "agreement": {
+    "technical_1a_1b": {
+      "raw": {
+        "pearson": 0.9631888266517137,
+        "pearson_squared": 0.9277327157867049,
+        "rmse": 0.938513483159128,
+        "mae": 0.23642179072256564
+      },
+      "log10": {
+        "pearson": 0.9819583259727804,
+        "pearson_squared": 0.9642421539472653,
+        "rmse": 0.1098191775457716,
+        "mae": 0.07609344697022838
+      }
+    },
+    "biological_1_2": {
+      "raw": {
+        "pearson": 0.9792747654907175,
+        "pearson_squared": 0.9589790663268997,
+        "rmse": 0.689055562594424,
+        "mae": 0.2033186500624177
+      },
+      "log10": {
+        "pearson": 0.9838740104369236,
+        "pearson_squared": 0.9680080684132356,
+        "rmse": 0.11557108562768655,
+        "mae": 0.08166837471278936
+      }
+    },
+    "biological_1_3": {
+      "raw": {
+        "pearson": 0.9742049120579468,
+        "pearson_squared": 0.9490752106778318,
+        "rmse": 0.7811253721294775,
+        "mae": 0.24007843329287604
+      },
+      "log10": {
+        "pearson": 0.9829371726867115,
+        "pearson_squared": 0.9661654854493462,
+        "rmse": 0.14642239260439188,
+        "mae": 0.11033381745204407
+      }
+    },
+    "biological_2_3": {
+      "raw": {
+        "pearson": 0.9753269158556996,
+        "pearson_squared": 0.951262592792591,
+        "rmse": 0.7644698209912189,
+        "mae": 0.22627400044828164
+      },
+      "log10": {
+        "pearson": 0.9774755712612274,
+        "pearson_squared": 0.9554584924124628,
+        "rmse": 0.13905216265438983,
+        "mae": 0.09835159653841752
+      }
+    }
+  },
+  "median_within_variant_log10_sd": 0.0643897285750246,
+  "mapped_keys": 330273,
+  "matched_keys": 299943,
+  "sha256": {
+    "GSE108535_sigma70_variant_data.txt.gz": "f052b1e9983c13044848cba4c958667fe2c7f55f855e12f89216719bc74f7254",
+    "GSE108535_barcode_mapping.txt.gz": "b1d82403972a089dd571040563621d7c5317af5bac565668f8e9480ea6ee6e73",
+    "GSE108535_barcode_counts_normalized.txt.gz": "8a613a4c71df1db89f2107ae8a1489a173c88498a23b3f694377b80926b51ae2"
+  },
+  "urls": [
+    "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE108nnn/GSE108535/suppl/GSE108535_sigma70_variant_data.txt.gz",
+    "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE108nnn/GSE108535/suppl/GSE108535_barcode_mapping.txt.gz",
+    "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE108nnn/GSE108535/suppl/GSE108535_barcode_counts_normalized.txt.gz"
+  ]
+}
