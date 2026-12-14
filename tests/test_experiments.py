@@ -32,9 +32,9 @@ def _titans_run(output_dir: Path) -> dict[str, Any]:
         },
         "tokenizer": {"kind": "nonoverlap_kmer", "k": 1},
         "model": {
-            "kind": "titans",
             "hidden_size": 8,
-            "titans": {
+            "arch": {
+                "family": "titans",
                 "num_layers": 1,
                 "num_attention_heads": 2,
                 "persistent_tokens": 2,
@@ -45,7 +45,7 @@ def _titans_run(output_dir: Path) -> dict[str, Any]:
         "task": {"kind": "causal"},
         "stream": {
             "enabled": True,
-            "gradient_horizon": 1,
+            "gradient_horizon": 2,
             "memory_mode": "adaptive",
             "shuffle_streams": False,
         },
@@ -279,9 +279,15 @@ def test_example_and_cli_show_and_select_runs(tmp_path: Path, monkeypatch: pytes
     run_set = experiment.resolve()
     output = tmp_path / "runs.json"
 
-    assert len(run_set.runs) == 6
+    assert len(run_set.runs) == 12
+    assert len(run_set.contrasts) == 3
+    for contrast in run_set.contrasts:
+        assert contrast.matched == ("variant", "seed")
+        assert len(contrast.pairs) == 4
+        assert contrast.metric == "val_bits_per_base"
+    assert all(run.config.stream.gradient_horizon >= 2 for run in run_set.runs)
     assert cli.main(["experiment", "show", str(source), "--output", str(output)]) == 0
-    assert len(json.loads(output.read_text())["runs"]) == 6
+    assert len(json.loads(output.read_text())["runs"]) == 12
 
     executed: list[str] = []
 
@@ -293,3 +299,46 @@ def test_example_and_cli_show_and_select_runs(tmp_path: Path, monkeypatch: pytes
     selected = run_set.runs[2].run_id
     assert cli.main(["experiment", "run", str(source), "--run-id", selected]) == 0
     assert executed == [selected]
+
+
+def test_variable_filters_preserve_ids_and_never_run_an_unmatched_sweep(tmp_path):
+    runs = _experiment(tmp_path).resolve()
+    selected = runs.select(where={"seed": 42, "memory_condition": "frozen"})
+    assert len(selected) == 1
+    assert selected[0] in runs.runs
+    with pytest.raises(ExperimentError, match="unknown variable"):
+        runs.select(where={"typo": "frozen"})
+    with pytest.raises(ExperimentError, match="no runs"):
+        runs.select([selected[0].run_id], where={"seed": 43})
+
+
+def test_legacy_and_canonical_templates_share_ids_and_reject_inactive_axes(tmp_path):
+    experiment = _experiment(tmp_path)
+    template = _titans_run(tmp_path)
+    arch = template["model"].pop("arch")
+    arch.pop("family")
+    template["model"].update(kind="titans", titans=arch)
+    legacy = Experiment.model_validate({**experiment.model_dump(), "run": template})
+    assert legacy.resolve() == experiment.resolve()
+    unused = Variable(name="depth", path="model.arch.num_hidden_layers", values=(6, 19))
+    with pytest.raises(ExperimentError, match="not a RunConfig field"):
+        experiment.model_copy(update={"variables": (*experiment.variables, unused)}).resolve()
+
+
+def test_cli_preview_and_run_one_condition(monkeypatch, capsys):
+    path = str(ROOT / "examples/tutorials/experiments/titans_methodological_inquiry.yaml")
+    assert cli.main(["experiment", "show", path, "--summary"]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert len(lines) == 12
+    executed = []
+    monkeypatch.setattr(Run, "execute", lambda run: executed.append(run) or {})
+    args = ["experiment", "run", path, "--where", "variant=gated_mac", "--where", "seed=42"]
+    assert cli.main(args) == 0
+    assert len(executed) == 3
+    for run in executed:
+        assert run.config.model.arch.variant == "gated_mac"
+        assert run.config.seed == 42
+        assert any(line.startswith(run.run_id) for line in lines)
+    with pytest.raises(SystemExit):
+        cli.main([*args, "--where", "seed=43"])
+    assert len(executed) == 3

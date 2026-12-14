@@ -1,13 +1,14 @@
-"""Causal Memory-as-Context block for the paper-deep TITANS realization."""
+"""Causal Memory-as-Context blocks with segment or per-token retrieval."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import torch
 from torch import Tensor, nn
 from torch.nn import functional as F
 
+from synbiotorch.config import MemoryMode, TitansArch
 from synbiotorch.models.titans.memory import NeuralMemory
 from synbiotorch.models.titans.state import NeuralMemoryState
 
@@ -40,8 +41,10 @@ class MACOutput:
     retrieval: Tensor
 
 
-class MACBlock(nn.Module):
-    """Read one incoming fast state, attend causally, then optionally write it."""
+class _MACBase(nn.Module):
+    """Common persistent tokens, causal attention and neural memory."""
+
+    silu_projection = False
 
     def __init__(
         self,
@@ -67,6 +70,7 @@ class MACBlock(nn.Module):
             alpha_initial=alpha_initial,
             eta_initial=eta_initial,
             theta_initial=theta_initial,
+            silu_projection=self.silu_projection,
         )
         self.persistent_tokens = nn.Parameter(torch.empty(persistent_tokens, d_model))
         self.attention = nn.MultiheadAttention(
@@ -75,13 +79,16 @@ class MACBlock(nn.Module):
             dropout=0.0,
             batch_first=True,
         )
-        self.output_norm = nn.LayerNorm(d_model)
         nn.init.normal_(self.persistent_tokens, mean=0.0, std=0.02)
+        self._init_layers()
+
+    def _init_layers(self) -> None:
+        raise NotImplementedError
 
     def initial_state(self) -> NeuralMemoryState:
         return self.memory.initial_state()
 
-    def integrate(self, retrieval: Tensor, segment: Tensor) -> Tensor:
+    def _attend(self, retrieval: Tensor, segment: Tensor, valid_mask: Tensor | None = None) -> Tensor:
         expected = (self.segment_length, self.d_model)
         if retrieval.shape != expected or segment.shape != expected:
             raise ValueError(f"retrieval and segment must have shape {expected}")
@@ -102,6 +109,9 @@ class MACBlock(nn.Module):
             self.segment_length,
             device=layout.device,
         )
+        if valid_mask is not None:
+            padding = F.pad(~valid_mask.repeat(2), (self.persistent_token_count, 0))
+            blocked = blocked | padding
         additive = torch.zeros_like(blocked, dtype=layout.dtype).masked_fill(blocked, float("-inf"))
         scores = torch.matmul(query, key.transpose(-2, -1)) / (head_width**0.5)
         weights = torch.softmax(scores + additive.unsqueeze(0).unsqueeze(0), dim=-1)
@@ -113,7 +123,18 @@ class MACBlock(nn.Module):
             self.attention.out_proj.bias,
         )
         sequence_start = self.persistent_token_count + self.segment_length
-        return self.output_norm(segment + projected[0, sequence_start:])
+        return projected[0, sequence_start:]
+
+
+class MACBlock(_MACBase):
+    """The original segment MAC. Writes affect subsequent segments."""
+
+    def _init_layers(self) -> None:
+        d_model = self.d_model
+        self.output_norm = nn.LayerNorm(d_model)
+
+    def integrate(self, retrieval: Tensor, segment: Tensor) -> Tensor:
+        return self.output_norm(segment + self._attend(retrieval, segment))
 
     def forward(
         self,
@@ -121,9 +142,12 @@ class MACBlock(nn.Module):
         segment: Tensor,
         *,
         valid_mask: Tensor,
-        update_memory: bool,
+        memory_mode: MemoryMode,
         create_graph: bool,
     ) -> MACOutput:
+        if memory_mode == "none":
+            zeros = torch.zeros_like(segment)
+            return MACOutput(self.integrate(zeros, segment), state, zeros)
         retrieval, query_history = self.memory.read_with_history(state, segment)
         sequence = self.integrate(retrieval, segment)
         next_state = (
@@ -134,7 +158,76 @@ class MACBlock(nn.Module):
                 query_history=query_history,
                 create_graph=create_graph,
             )
-            if update_memory
+            if memory_mode == "adaptive"
             else self.memory.freeze(state, sequence, query_history=query_history)
         )
         return MACOutput(sequence, next_state, retrieval)
+
+
+class GatedMACBlock(_MACBase):
+    """Composite MAC with causal post-write retrieval and a residual SwiGLU."""
+
+    silu_projection = True
+
+    def _init_layers(self) -> None:
+        d_model = self.d_model
+        self.input_norm = nn.RMSNorm(d_model, eps=1e-5)
+        self.position_embeddings = nn.Parameter(torch.empty(self.segment_length, d_model))
+        nn.init.normal_(self.position_embeddings, mean=0.0, std=0.02)
+        self.memory_norm = nn.RMSNorm(d_model, eps=1e-5)
+        self.output_gate = nn.Linear(2 * d_model, d_model)
+        self.mlp_norm = nn.RMSNorm(d_model, eps=1e-5)
+        self.mlp_in = nn.Linear(d_model, 6 * d_model, bias=False)
+        self.mlp_out = nn.Linear(3 * d_model, d_model, bias=False)
+
+    def initial_state(self) -> NeuralMemoryState:
+        state = super().initial_state()
+        return replace(state, output_query_history=torch.zeros_like(state.query_history))
+
+    def forward(
+        self,
+        state: NeuralMemoryState,
+        segment: Tensor,
+        *,
+        valid_mask: Tensor,
+        memory_mode: MemoryMode,
+        create_graph: bool,
+    ) -> MACOutput:
+        valid = valid_mask.unsqueeze(-1)
+        context = (self.input_norm(segment) + self.position_embeddings.to(segment)) * valid
+        if memory_mode == "none":
+            retrieval = torch.zeros_like(context)
+            sequence = segment + self._attend(retrieval, context, valid_mask)
+            next_state = state
+        else:
+            retrieval, history = self.memory.read_with_history(state, context)
+            sequence = segment + self._attend(retrieval, context, valid_mask)
+            next_state, post = self.memory.update_and_read(
+                state,
+                self.memory_norm(sequence) * valid,
+                valid_mask=valid_mask,
+                query_history=history,
+                update_memory=memory_mode == "adaptive",
+                create_graph=create_graph,
+            )
+            post = post.to(sequence)
+            output_gate = self.output_gate(torch.cat((sequence, post), dim=-1)).sigmoid()
+            sequence = sequence + output_gate * post
+        gate, values = self.mlp_in(self.mlp_norm(sequence)).chunk(2, dim=-1)
+        sequence = sequence + self.mlp_out(F.silu(gate) * values)
+        return MACOutput(sequence, next_state, retrieval)
+
+
+def build_mac_block(config: TitansArch, d_model: int) -> MACBlock | GatedMACBlock:
+    block = MACBlock if config.variant == "mac" else GatedMACBlock
+    return block(
+        d_model,
+        num_heads=config.num_attention_heads,
+        persistent_tokens=config.persistent_tokens,
+        segment_length=config.segment_length,
+        memory_expansion_factor=config.memory_expansion_factor,
+        projection_kernel_size=config.projection_kernel_size,
+        alpha_initial=config.alpha_initial,
+        eta_initial=config.eta_initial,
+        theta_initial=config.theta_initial,
+    )

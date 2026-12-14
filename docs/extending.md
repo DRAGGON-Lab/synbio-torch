@@ -63,7 +63,7 @@ matching collator — `supervised` pads, `mlm` masks, `causal` shifts targets.
 ## Add a model architecture
 
 Architectures are a family under `model.arch`, discriminated by `family`.
-Subclass `SequenceBackbone` (`synbiotorch.models.conv`):
+For a pooled sequence model, subclass `SequenceBackbone` (`synbiotorch.models.conv`).
 
 ```python
 class MyBackbone(SequenceBackbone):
@@ -100,6 +100,14 @@ Architecture is independent of **modality**: `encoder.kind` decides the batch
 shape, `model.arch.family` decides what consumes it. The `graph` family is a
 family in the same union, but it takes a PyG `Data` rather than token ids, so it
 is built by `build_graph_model` and paired with `GraphBatchAdapter`.
+
+For a stateful causal model, follow the TITANS dispatch in `build_model`. The
+model supplies `initial_state`, `forward_segment` and `state_from_dict`.
+Each call returns logits and one replacement state per row.
+`StatefulCausalBatchAdapter` processes only active rows, and `StreamStateStore`
+owns stream identity, detachment and removal. Pass `state_from_dict=model.state_from_dict`
+when constructing an adapter that will restore checkpoints. The training
+pipeline does this automatically and uses a separate adapter for validation.
 
 ## Add a callback
 

@@ -1,4 +1,4 @@
-"""Explicit functional state for the paper-deep TITANS MAC architecture."""
+"""Explicit functional state for the TITANS MAC blocks."""
 
 from __future__ import annotations
 
@@ -20,6 +20,7 @@ class NeuralMemoryState:
     surprise: Mapping[str, Tensor]
     query_history: Tensor
     write_history: Tensor
+    output_query_history: Tensor | None = None
 
     def __post_init__(self) -> None:
         if tuple(self.fast_weights) != tuple(self.surprise):
@@ -30,6 +31,9 @@ class NeuralMemoryState:
         if self.query_history.shape != self.write_history.shape or self.query_history.ndim != 2:
             raise ValueError("query and write histories must have equal two-dimensional shapes")
 
+        if self.output_query_history is not None and self.output_query_history.shape != self.query_history.shape:
+            raise ValueError("output and context query histories must have the same shape")
+
     def detach(self) -> "NeuralMemoryState":
         return NeuralMemoryState(
             fast_weights=OrderedDict(
@@ -38,6 +42,7 @@ class NeuralMemoryState:
             surprise=OrderedDict((name, value.detach()) for name, value in self.surprise.items()),
             query_history=self.query_history.detach(),
             write_history=self.write_history.detach(),
+            output_query_history=self.output_query_history.detach() if self.output_query_history is not None else None,
         )
 
     def to(self, device: torch.device | str) -> "NeuralMemoryState":
@@ -49,10 +54,13 @@ class NeuralMemoryState:
             surprise=OrderedDict((name, value.to(target)) for name, value in self.surprise.items()),
             query_history=self.query_history.to(target),
             write_history=self.write_history.to(target),
+            output_query_history=(
+                self.output_query_history.to(target) if self.output_query_history is not None else None
+            ),
         )
 
     def state_dict(self) -> dict[str, object]:
-        return {
+        payload: dict[str, object] = {
             "fast_weights": OrderedDict(
                 (name, value.detach().cpu().clone()) for name, value in self.fast_weights.items()
             ),
@@ -60,6 +68,9 @@ class NeuralMemoryState:
             "query_history": self.query_history.detach().cpu().clone(),
             "write_history": self.write_history.detach().cpu().clone(),
         }
+        if self.output_query_history is not None:
+            payload["output_query_history"] = self.output_query_history.detach().cpu().clone()
+        return payload
 
     @classmethod
     def from_state_dict(cls, payload: Mapping[str, object]) -> "NeuralMemoryState":
@@ -67,6 +78,9 @@ class NeuralMemoryState:
         surprise = payload.get("surprise")
         query = payload.get("query_history")
         write = payload.get("write_history")
+        output = payload.get("output_query_history")
+        if output is not None and not isinstance(output, Tensor):
+            raise ValueError("invalid output query history")
         if not isinstance(fast, Mapping) or not isinstance(surprise, Mapping):
             raise ValueError("invalid neural-memory tensor mappings")
         if not isinstance(query, Tensor) or not isinstance(write, Tensor):
@@ -82,6 +96,7 @@ class NeuralMemoryState:
             ),
             query_history=query.detach().clone(),
             write_history=write.detach().clone(),
+            output_query_history=output.detach().clone() if output is not None else None,
         )
 
 

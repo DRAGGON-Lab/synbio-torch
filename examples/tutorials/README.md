@@ -44,23 +44,18 @@ represented-unit BPB reporting:
 uv run python examples/tutorials/titans_systems_probe.py --tokens-per-stream 4096 --steps 10
 ```
 
-The composed experiment is a runnable `RunConfig` plus varied conditions and
-seeds. It resolves directly to six executable runs:
+The synthetic [TITANS experiment](experiments/titans_methodological_inquiry.yaml)
+compares two MAC variants and three memory modes across two seeds. Preview the
+12 runs, then select all three memory modes for one variant and seed.
 
 ```bash
-uv run synbiotorch experiment show \
-  examples/tutorials/experiments/titans_methodological_inquiry.yaml
+spec=examples/tutorials/experiments/titans_methodological_inquiry.yaml
+uv run synbiotorch experiment show "$spec" --summary
+uv run synbiotorch experiment run "$spec" --where variant=gated_mac --where seed=42
 ```
 
-Run all six small synthetic conditions with:
-
-```bash
-uv run synbiotorch experiment run \
-  examples/tutorials/experiments/titans_methodological_inquiry.yaml
-```
-
-See [`docs/experiments.md`](../../docs/experiments.md) for the identity and
-qualification model.
+See [TITANS](../../docs/titans.md) for the block definitions and
+[experiments](../../docs/experiments.md) for paired contrasts and run IDs.
 
 ## GenBank and SBOL
 

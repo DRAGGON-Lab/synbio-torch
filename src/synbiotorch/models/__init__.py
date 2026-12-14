@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import torch.nn as nn
 
-from synbiotorch.config import ConvArch, GraphArch, ModelConfig, TaskConfig
+from synbiotorch.config import ConvArch, GraphArch, ModelConfig, TaskConfig, TitansArch
 from synbiotorch.exceptions import ConfigError
 from synbiotorch.models.backbone import build_from_scratch_encoder, load_backbone
 from synbiotorch.models.causal import CausalLMModel, build_causal_model
@@ -43,7 +43,7 @@ def build_model(
     """Build the model for the given task.
 
     - ``mlm`` → a MaskedLMModel (from-scratch needs ``vocab_size``/``pad_token_id``).
-    - ``causal`` → a CausalLMModel decoder (from-scratch needs a decoder ``arch``,
+    - ``causal`` → TITANS or a CausalLMModel decoder (from-scratch needs a decoder ``arch``,
       e.g. ``model_type: gpt2``).
     - ``frozen`` → a SequenceModel with a frozen backbone and a trainable head.
     - ``supervised`` → a SequenceModel fine-tuned end to end.
@@ -51,24 +51,24 @@ def build_model(
     ``max_length`` is the encoder's padded length, needed to size a ``flatten``
     pooler's head.
     """
+    if isinstance(model_config.arch, TitansArch):
+        if task_config.kind != "causal":
+            raise ConfigError("TITANS requires task.kind: causal")
+        if vocab_size is None or pad_token_id is None:
+            raise ValueError("vocab_size and pad_token_id are required for TITANS MAC")
+        return TitansCausalLM(
+            model_config.arch,
+            vocab_size=vocab_size,
+            pad_token_id=pad_token_id,
+            d_model=model_config.hidden_size,
+        )
+
     # Redundant with RunConfig validation on purpose: cli.py builds a TaskConfig
     # out of band, and tests and eval scripts call this directly.
     if task_config.kind != "supervised" and model_config.arch.family != "transformer":
         raise ConfigError(
             f"task.kind '{task_config.kind}' requires a transformer architecture; "
             f"model.arch.family is '{model_config.arch.family}'"
-        )
-
-    if model_config.kind == "titans":
-        if task_config.kind != "causal":
-            raise ValueError("TITANS MAC is available only for the causal task")
-        if vocab_size is None or pad_token_id is None:
-            raise ValueError("vocab_size and pad_token_id are required for TITANS MAC")
-        return TitansCausalLM(
-            model_config.titans,
-            vocab_size=vocab_size,
-            pad_token_id=pad_token_id,
-            d_model=model_config.hidden_size,
         )
 
     if task_config.kind == "mlm":
@@ -123,8 +123,8 @@ def build_architecture(
 def _pooling_kind(model_config: ModelConfig) -> str:
     """Pooling for a sequence model. The graph family pools inside its own model."""
     arch = model_config.arch
-    if isinstance(arch, GraphArch):
-        raise ConfigError("the graph family does not use a sequence pooler")
+    if isinstance(arch, (GraphArch, TitansArch)):
+        raise ConfigError(f"the {arch.family} family does not use a sequence pooler")
     return arch.pooling
 
 
@@ -142,4 +142,4 @@ def requires_fixed_length(model_config: ModelConfig) -> bool:
     own longest member would give a record different features depending on
     which other records it travelled with.
     """
-    return not isinstance(model_config.arch, GraphArch) and model_config.arch.pooling == "flatten"
+    return isinstance(model_config.arch, ConvArch) and model_config.arch.pooling == "flatten"

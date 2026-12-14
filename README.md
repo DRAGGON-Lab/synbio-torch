@@ -123,7 +123,8 @@ checkpoint as a model artifact.
 | [configuration.md](https://github.com/marpaia/synbio-torch/blob/master/docs/configuration.md) | Complete `RunConfig` reference. |
 | [data.md](https://github.com/marpaia/synbio-torch/blob/master/docs/data.md) | Data sources, native parsing, materialization, fixtures. |
 | [backbones.md](https://github.com/marpaia/synbio-torch/blob/master/docs/backbones.md) | Choosing/loading backbones and environment constraints. |
-| [titans.md](docs/titans.md) | TITANS MAC architecture, fast-memory state, ordered execution, and validation boundary. |
+| [titans.md](docs/titans.md) | MAC variants, fast-memory state and ordered execution. |
+| [experiments.md](docs/experiments.md) | Preview a parameter sweep and run selected conditions. |
 | [extending.md](https://github.com/marpaia/synbio-torch/blob/master/docs/extending.md) | Adding a tokenizer, encoder, task, callback, or data source. |
 
 Release history is in [CHANGELOG.md](https://github.com/marpaia/synbio-torch/blob/master/CHANGELOG.md).

@@ -1,56 +1,66 @@
 # Experiments
 
-An experiment is an ordinary `RunConfig` plus the values to vary:
+An experiment combines a valid `RunConfig` with the fields to vary. The
+[bundled example](../examples/tutorials/experiments/titans_methodological_inquiry.yaml)
+uses two TITANS block variants, three memory modes and two seeds for 12 runs. Each
+run takes two optimizer steps on synthetic fixtures. Use it to check the
+comparisons before interpreting any performance differences.
 
-```yaml
-name: titans-memory-inquiry
+## Preview and select runs
 
-run:
-  # Any valid RunConfig.
-  seed: 42
-  output_dir: runs/titans-memory-inquiry
-  corpus: {source: synthetic}
-  # ...
+Run from the repository root. The preview resolves the YAML without training.
 
-variables:
-  - name: memory
-    path: stream.memory_mode
-    values: [adaptive, frozen, none]
-  - name: seed
-    path: seed
-    values: [42, 43]
+```bash
+spec=examples/tutorials/experiments/titans_methodological_inquiry.yaml
+synbiotorch experiment show "$spec" --summary
+synbiotorch experiment run "$spec" --where variant=gated_mac --where seed=42
 ```
 
-`experiment.resolve()` substitutes the Cartesian product into the template and
-returns a `RunSet`. Each `Run` contains a fully validated `RunConfig` and can be
-executed directly:
+The second command runs three memory conditions. Filters match variable names
+from the experiment, and every filter must match. Use `--run-id` for individual
+IDs. Selecting a subset preserves the run IDs and output directories of the full
+experiment. For the complete resolved configs and pairings, use
+`synbiotorch experiment show "$spec" --output runs.json`.
 
 ```python
 from synbiotorch import Experiment
 
-experiment = Experiment.from_yaml("experiment.yaml")
+experiment = Experiment.from_yaml("examples/tutorials/experiments/titans_methodological_inquiry.yaml")
 runs = experiment.resolve()
-
-metrics = runs.runs[0].execute()
-# Or execute every run:
-results = runs.execute()
+for run in runs.select(where={"variant": "mac", "seed": 42}):
+    print(run.run_id, run.values)
 ```
 
-There is no separate method config, execution profile, plan, compiler, or config
-resolver.
+`runs.execute(where={"variant": "mac", "seed": 42})` executes those three runs.
+`runs.execute()` runs the full Cartesian product. Each output directory contains
+`run.json` and `result.json` alongside the resolved config, metrics and checkpoints.
+
+## Varying a setting
+
+Each variable names a scalar field in the resolved configuration. For example,
+add this entry to the `variables` list to compare two segment lengths.
+
+```yaml
+- name: width
+  path: model.arch.segment_length
+  values: [8, 16]
+```
+
+Changing segment length also changes the number of tokens in a fixed number
+of steps. Check token budgets before comparing runs across widths.
 
 ## Contrasts
 
 Contrasts name the values that differ. All other variables are matched
 automatically, so this comparison pairs adaptive and frozen memory at the same
-seed:
+variant and seed.
 
 ```yaml
 contrasts:
   - name: adaptive_vs_frozen
-    treatment: {memory: adaptive}
-    control: {memory: frozen}
-    metric: bits_per_base
+    treatment: {memory_condition: adaptive}
+    control: {memory_condition: frozen}
+    metric: val_bits_per_base
     direction: lower
 ```
 
@@ -83,25 +93,3 @@ qualifications:
 
 Qualification does not bypass `RunConfig` validation. Unsupported combinations
 still fail before they can run.
-
-## CLI
-
-The bundled TITANS experiment is small and uses the synthetic corpus:
-
-```bash
-# Show its six runs and two matched contrasts.
-synbiotorch experiment show \
-  examples/tutorials/experiments/titans_methodological_inquiry.yaml
-
-# Execute every run, or select IDs printed by `show`.
-synbiotorch experiment run \
-  examples/tutorials/experiments/titans_methodological_inquiry.yaml
-
-synbiotorch experiment run \
-  examples/tutorials/experiments/titans_methodological_inquiry.yaml \
-  --run-id run-...
-```
-
-Each run writes to a stable subdirectory beneath `run.output_dir`. The ordinary
-training pipeline writes `config.resolved.yaml`, metrics, and checkpoints;
-experiment execution adds `run.json` and `result.json`.

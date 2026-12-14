@@ -1,19 +1,17 @@
-"""Token-level causal language model built from paper-deep TITANS MAC blocks."""
+"""Token-level causal language model built from TITANS MAC blocks."""
 
 from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from typing import Literal, Sequence, cast
+from typing import Mapping, Sequence, cast
 
 import torch
 from torch import Tensor, nn
 
-from synbiotorch.config import TitansConfig
-from synbiotorch.models.titans.mac import MACBlock
+from synbiotorch.config import MemoryMode, TitansArch
+from synbiotorch.models.titans.mac import GatedMACBlock, MACBlock, build_mac_block
 from synbiotorch.models.titans.state import TitansState
-
-MemoryMode = Literal["adaptive", "frozen", "none"]
 
 
 @dataclass(frozen=True)
@@ -27,7 +25,7 @@ class TitansCausalLM(nn.Module):
 
     def __init__(
         self,
-        config: TitansConfig,
+        config: TitansArch,
         *,
         vocab_size: int,
         pad_token_id: int,
@@ -39,22 +37,9 @@ class TitansCausalLM(nn.Module):
         self.pad_token_id = pad_token_id
         self.d_model = d_model
         self.token_embeddings = nn.Embedding(vocab_size, d_model, padding_idx=pad_token_id)
-        self.position_embeddings = nn.Embedding(config.segment_length, d_model)
-        self.blocks = nn.ModuleList(
-            MACBlock(
-                d_model,
-                num_heads=config.num_attention_heads,
-                persistent_tokens=config.persistent_tokens,
-                segment_length=config.segment_length,
-                memory_expansion_factor=config.memory_expansion_factor,
-                projection_kernel_size=config.projection_kernel_size,
-                alpha_initial=config.alpha_initial,
-                eta_initial=config.eta_initial,
-                theta_initial=config.theta_initial,
-            )
-            for _ in range(config.num_layers)
-        )
-        self.final_norm = nn.LayerNorm(d_model)
+        self.position_embeddings = nn.Embedding(config.segment_length, d_model) if config.variant == "mac" else None
+        self.blocks = nn.ModuleList(build_mac_block(config, d_model) for _ in range(config.num_layers))
+        self.final_norm = nn.LayerNorm(d_model) if config.variant == "mac" else nn.RMSNorm(d_model, eps=1e-5)
         self.lm_head = nn.Linear(d_model, vocab_size, bias=False)
         if config.tie_embeddings:
             self.lm_head.weight = self.token_embeddings.weight
@@ -64,12 +49,25 @@ class TitansCausalLM(nn.Module):
         nn.init.normal_(self.token_embeddings.weight, mean=0.0, std=0.02)
         with torch.no_grad():
             self.token_embeddings.weight[self.pad_token_id].zero_()
-        nn.init.normal_(self.position_embeddings.weight, mean=0.0, std=0.02)
+        if self.position_embeddings is not None:
+            nn.init.normal_(self.position_embeddings.weight, mean=0.0, std=0.02)
         if not self.config.tie_embeddings:
             nn.init.normal_(self.lm_head.weight, mean=0.0, std=0.02)
 
     def initial_state(self) -> TitansState:
-        return TitansState(tuple(cast(MACBlock, block).initial_state() for block in self.blocks))
+        return TitansState(tuple(cast(MACBlock | GatedMACBlock, block).initial_state() for block in self.blocks))
+
+    def state_from_dict(self, payload: Mapping[str, object]) -> TitansState:
+        state = TitansState.from_state_dict(payload)
+        self._check_state(state)
+        return state
+
+    def _check_state(self, state: TitansState) -> None:
+        if len(state.blocks) != len(self.blocks):
+            raise ValueError("TITANS state block count does not match the model")
+        gated = self.config.variant == "gated_mac"
+        if any((block.output_query_history is not None) != gated for block in state.blocks):
+            raise ValueError("TITANS state uses a different MAC variant")
 
     def forward_segment(
         self,
@@ -100,23 +98,18 @@ class TitansCausalLM(nn.Module):
         logits: list[Tensor] = []
         next_rows: list[TitansState] = []
         for row, state in enumerate(states):
-            if len(state.blocks) != len(self.blocks):
-                raise ValueError("TITANS state block count does not match the model")
-            sequence = self.token_embeddings(input_ids[row]) * math.sqrt(self.d_model) + self.position_embeddings(
-                positions
-            )
+            self._check_state(state)
+            sequence = self.token_embeddings(input_ids[row])
+            if self.position_embeddings is not None:
+                sequence = sequence * math.sqrt(self.d_model) + self.position_embeddings(positions)
             next_blocks = []
             for module, block_state in zip(self.blocks, state.blocks):
-                block = cast(MACBlock, module)
-                if memory_mode == "none":
-                    sequence = block.integrate(torch.zeros_like(sequence), sequence)
-                    next_blocks.append(block_state)
-                    continue
+                block = cast(MACBlock | GatedMACBlock, module)
                 output = block(
                     block_state,
                     sequence,
                     valid_mask=valid_mask[row].bool(),
-                    update_memory=memory_mode == "adaptive",
+                    memory_mode=memory_mode,
                     create_graph=create_graph,
                 )
                 sequence = output.sequence

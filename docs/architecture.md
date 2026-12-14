@@ -22,11 +22,11 @@ source is anything satisfying the `Corpus` protocol (`__iter__` yielding
 
 Four independent axes are selected through narrow interfaces and configuration:
 
-- **Tokenizer** — how a sequence becomes tokens (`hf`, `kmer`, `char`).
-- **Encoder** — the input modality, turning an `Design` into model input
+- **Tokenizer** — how a sequence becomes tokens (`hf`, `kmer`, `nonoverlap_kmer`, `char`).
+- **Encoder** — the input modality, turning a `Design` into model input
   (`sequence`, `structure_aware`, `graph`).
-- **Model** — a conventional stateless backbone or a pure state-in/state-out
-  architecture (`transformers`, `titans`).
+- **Model** — `model.arch.family` selects `transformer`, `conv`, `graph` or `titans`.
+  TITANS accepts explicit state and returns replacement state for each row.
 - **Task** — the training objective, owning loss and metrics (`supervised`,
   `frozen`, `mlm`, `causal`).
 

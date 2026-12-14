@@ -75,40 +75,21 @@ See [data.md](data.md) for the corpus sources in depth.
 
 | Field | Type | Default | Notes |
 |-------|------|---------|-------|
-| `kind` | `transformers` \| `titans` | `transformers` | Use `arch.family` for transformer, conv and graph models, or select TITANS MAC with its own `model.titans` settings. |
 | `backbone` | str | `zhihan1996/DNABERT-2-117M` | Hub id **or** local path to a saved backbone (e.g. from an MLM run). Used when `from_scratch: false`. |
 | `hidden_size` | int | `768` | Hidden width; for graphs must be divisible by `arch.num_attention_heads`. |
 | `dropout` | float | `0.1` | Head dropout. |
 | `from_scratch` | bool | `false` | Build an untrained encoder from `arch` instead of loading pretrained weights. **Transformer only** — the other families have no pretrained weights, so they are always built from `arch` and omit this. |
 | `arch` | object | defaults | Architecture, discriminated by `arch.family`. |
-| `titans` | object | defaults | TITANS MAC architecture, used only when `kind: titans`. |
 
-Which fields apply depends on the family:
+| Field | `transformer` | `conv` | `graph` | `titans` |
+|-------|---------------|--------|---------|----------|
+| `dropout` | yes | yes | yes | n/a |
+| `from_scratch` | yes | implied | implied | implied |
+| `backbone` | yes | n/a | n/a | n/a |
+| `hidden_size` | yes | n/a — width comes from `arch.channels` | yes | yes |
 
-| Field | `transformer` | `conv` | `graph` |
-|-------|---------------|--------|---------|
-| `dropout` | yes | yes | yes |
-| `from_scratch` | yes | implied, omit | implied, omit |
-| `backbone` | yes | n/a | n/a |
-| `hidden_size` | yes | n/a — width comes from `arch.channels` | yes |
-
-Setting an inapplicable field explicitly is a `ConfigError` rather than silently
-ignored, so a resolved config never records a value the run did not use.
-
-### `model.titans`
-
-| Field | Type | Default | Notes |
-|-------|------|---------|-------|
-| `num_layers` | int | `4` | Number of MAC blocks. |
-| `num_attention_heads` | int | `4` | Attention heads; must divide `model.hidden_size`. |
-| `persistent_tokens` | int | `4` | Learned persistent tokens in each `[P; H; Z]` attention layout. |
-| `segment_length` | int | `32` | Fixed TITANS MAC segment width; other values are currently rejected. |
-| `memory_expansion_factor` | int | `4` | Hidden expansion of the functional residual-memory MLP. |
-| `projection_kernel_size` | int | `4` | Causal depthwise Q/K/V projection kernel. |
-| `alpha_initial` | float | `0.001` | Initial memory-decay gate. |
-| `eta_initial` | float | `0.9` | Initial surprise-momentum gate. |
-| `theta_initial` | float | `0.001` | Initial surprise-gradient step gate. |
-| `tie_embeddings` | bool | `true` | Tie token embeddings to the causal LM head. |
+The resolved TITANS model omits `backbone` and `dropout`. Setting a non-default
+value for either field raises `ConfigError`.
 
 ### `model.arch`
 
@@ -119,8 +100,7 @@ default to `transformer`, except under `encoder.kind: graph`, which defaults to
 #### `family: transformer`
 
 `model_type` selects any HuggingFace architecture — `bert`/`modernbert` for MLM,
-`gpt2`/`gpt_neox`/`llama` for causal. The only family supporting `task.kind`
-`mlm`, `causal` and `frozen`, and the only one `packing` applies to.
+`gpt2`/`gpt_neox`/`llama` for causal. Only transformer models support `mlm` and token packing.
 
 | Field | Type | Default | Notes |
 |-------|------|---------|-------|
@@ -164,11 +144,32 @@ when `encoder.kind: graph`; takes its width from `model.hidden_size`.
 `train.gradient_checkpointing` is a no-op for families without the HuggingFace
 hook (`conv`, `graph`).
 
+#### `family: titans`
+
+TITANS uses the `causal` objective, the `sequence` encoder and the
+`nonoverlap_kmer` tokenizer. Ordered streams are enabled automatically.
+See [TITANS](titans.md) for the two blocks and their gradient horizons.
+
+| Field | Type | Default | Notes |
+|-------|------|---------|-------|
+| `family` | `titans` | — | Required. |
+| `variant` | `mac` \| `gated_mac` | `mac` | Read incoming memory only, or also read and gate each post-update result. |
+| `num_layers` | int | `4` | Number of MAC blocks. |
+| `num_attention_heads` | int | `4` | Attention heads; must divide `model.hidden_size`. |
+| `persistent_tokens` | int | `4` | Learned persistent tokens in each `[P; H; Z]` attention layout. |
+| `segment_length` | int | `32` | Positive number of tokens per segment. |
+| `memory_expansion_factor` | int | `4` | Hidden expansion of the functional residual-memory MLP. |
+| `projection_kernel_size` | int | `4` | Causal depthwise Q/K/V projection kernel. |
+| `alpha_initial` | float | `0.001` | Initial memory-decay gate. |
+| `eta_initial` | float | `0.9` | Initial surprise-momentum gate. |
+| `theta_initial` | float | `0.001` | Initial surprise-gradient step gate. |
+| `tie_embeddings` | bool | `true` | Tie token embeddings to the causal LM head. |
+
 ## `task`
 
 | Field | Type | Default | Notes |
 |-------|------|---------|-------|
-| `kind` | `supervised` \| `frozen` \| `mlm` \| `causal` | `frozen` | `frozen` trains a head over a frozen backbone; `supervised` fine-tunes end to end; `mlm` is masked-LM pretraining; `causal` is decoder next-token pretraining (set a decoder `model.arch.model_type`, e.g. `gpt2`). |
+| `kind` | `supervised` \| `frozen` \| `mlm` \| `causal` | `frozen` | `frozen` trains a head over a frozen backbone; `supervised` fine-tunes end to end; `mlm` is masked-LM pretraining; `causal` is decoder next-token pretraining (a transformer decoder or TITANS). |
 | `objective` | `regression` \| `classification` | `regression` | Supervised head + loss. |
 | `num_classes` | int | `null` | **Required** for `classification`. |
 | `target_transform` | `none` \| `log1p` | `none` | `log1p` trains regression in log space and reports metrics in the original space. |
@@ -190,8 +191,8 @@ This section is for recurrent/fast-weight model state, while top-level
 
 | Field | Type | Default | Notes |
 |-------|------|---------|-------|
-| `enabled` | bool | `false` | Preserve biological stream identity and carry model state between ordered windows. Required by `titans`. |
-| `gradient_horizon` | int | `3` | Number of 32-token segments linked by autograd before state is detached. |
+| `enabled` | bool | `false` | Defaults to `true` for TITANS, which requires ordered windows. |
+| `gradient_horizon` | int | `3` | Number of consecutive segments linked by autograd before state is detached. |
 | `memory_mode` | `adaptive` \| `frozen` \| `none` | `adaptive` | Read/write memory, read-only memory, or zero retrieval/no update. |
 | `shuffle_streams` | bool | `true` | Seeded shuffle of whole stream assignment; never shuffles tokens within a stream. |
 

@@ -14,7 +14,7 @@ from typing import Any, Callable
 
 from torch.utils.data import DataLoader, DistributedSampler
 
-from synbiotorch.config import RunConfig
+from synbiotorch.config import RunConfig, TitansArch
 from synbiotorch.data.corpus import build_corpus
 from synbiotorch.data.materialize import MaterializedCorpus, materialize
 from synbiotorch.datasets.causal_collator import CausalCollator
@@ -34,7 +34,7 @@ from synbiotorch.engine.callbacks import (
     PeriodicCheckpoint,
     WandbLogger,
 )
-from synbiotorch.engine.stateful import StatefulCausalBatchAdapter
+from synbiotorch.engine.stateful import StatefulCausalBatchAdapter, StatefulCausalModel
 from synbiotorch.engine.trainer import Trainer
 from synbiotorch.exceptions import ConfigError
 from synbiotorch.models import build_model, requires_fixed_length
@@ -122,7 +122,7 @@ def build_collator(
 
 
 def _build_sequence_run(config: RunConfig, data: PreparedData, task: Task, ctx: DistContext) -> tuple:
-    """Build (model, train_loader, val_loader, adapter) for the sequence/MLM/causal path."""
+    """Build (model, train_loader, val_loader, adapter, val_adapter) for the sequence/MLM/causal path."""
     tokenizer = build_tokenizer(config.tokenizer)
     encoder = build_encoder(config.encoder, tokenizer)
     spec = encoder.output_spec
@@ -139,12 +139,12 @@ def _build_sequence_run(config: RunConfig, data: PreparedData, task: Task, ctx: 
     return model, train_loader, val_loader, None, None
 
 
-def _build_titans_run(config: RunConfig, data: PreparedData) -> tuple:
+def _build_stateful_run(config: RunConfig, data: PreparedData, *, segment_length: int) -> tuple:
     """Build ordered gradient-horizon windows and independent train/val state."""
 
     tokenizer = build_tokenizer(config.tokenizer)
     if not isinstance(tokenizer, SpannedTokenizer):
-        raise ConfigError("TITANS requires a tokenizer that preserves represented base spans")
+        raise ConfigError("Ordered streams require a tokenizer that preserves represented base spans")
     model = build_model(
         config.model,
         config.task,
@@ -157,14 +157,18 @@ def _build_titans_run(config: RunConfig, data: PreparedData) -> tuple:
             [data.objects[index] for index in indices],
             tokenizer,
             batch_size=config.train.batch_size,
-            segment_length=config.model.titans.segment_length,
+            segment_length=segment_length,
             gradient_horizon=config.stream.gradient_horizon,
             seed=config.seed,
             shuffle_streams=shuffle,
         )
         return DataLoader(dataset, batch_size=None, num_workers=0)
 
-    train_adapter = StatefulCausalBatchAdapter(memory_mode=config.stream.memory_mode)
+    if not isinstance(model, StatefulCausalModel):
+        raise ConfigError("ordered streams require a stateful causal model")
+    train_adapter = StatefulCausalBatchAdapter(
+        memory_mode=config.stream.memory_mode, state_from_dict=model.state_from_dict
+    )
     val_adapter = StatefulCausalBatchAdapter(memory_mode=config.stream.memory_mode)
     return (
         model,
@@ -176,7 +180,7 @@ def _build_titans_run(config: RunConfig, data: PreparedData) -> tuple:
 
 
 def _build_streaming_run(config: RunConfig, materialized: MaterializedCorpus, task: Task) -> tuple:
-    """Build (model, train_loader, val_loader, adapter) for the streaming path.
+    """Build (model, train_loader, val_loader, adapter, val_adapter) for the streaming path.
 
     Train/val are streamed straight from the sharded Parquet via a hash split, so
     no full corpus is held in memory. Packing yields fixed-size LM blocks; the
@@ -231,7 +235,7 @@ def _build_streaming_run(config: RunConfig, materialized: MaterializedCorpus, ta
 
 
 def _build_graph_run(config: RunConfig, data: PreparedData) -> tuple:
-    """Build (model, train_loader, val_loader, adapter) for the graph path."""
+    """Build (model, train_loader, val_loader, adapter, val_adapter) for the graph path."""
     from torch_geometric.loader import DataLoader as GeoLoader
 
     from .encoders.graph import GraphEncoder
@@ -287,9 +291,11 @@ def _run(config: RunConfig, ctx: DistContext, resume_from: str | Path | None) ->
             materialize(build_corpus(config.corpus), config.corpus.cache_dir, shard_size=config.corpus.shard_size)
         barrier(ctx)
 
-    if config.model.kind == "titans":
+    if isinstance(config.model.arch, TitansArch):
         data = prepare_data(config)
-        model, train_loader, val_loader, adapter, val_adapter = _build_titans_run(config, data)
+        model, train_loader, val_loader, adapter, val_adapter = _build_stateful_run(
+            config, data, segment_length=config.model.arch.segment_length
+        )
         corpus_ref, split_ref = data.corpus, data.split
     elif config.encoder.kind == "graph":
         if streaming:

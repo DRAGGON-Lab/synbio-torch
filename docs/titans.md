@@ -1,16 +1,52 @@
 # TITANS Memory-as-Context
 
-synbio-torch contains a minimal, state-explicit implementation of the
-TITANS Memory-as-Context (MAC) architecture. It is
-selected with `model.kind: titans`; it does not reuse a HuggingFace backbone.
+Select `model.arch.family: titans`. The architecture determines **when a write
+can affect the loss**. The stream settings determine how long gradients can
+flow through those writes.
 
-## Architecture
+```yaml
+model:
+  hidden_size: 8
+  arch:
+    family: titans
+    variant: mac
+    segment_length: 8
+    num_layers: 1
+    num_attention_heads: 2
+stream:
+  memory_mode: adaptive
+  gradient_horizon: 2
+```
 
-Every 32-token segment is embedded and passed through a stack of MAC blocks. A
-block first reads its incoming neural-memory state, then integrates
-`[persistent tokens; retrieved memory; current segment]` with causal
-multi-head attention, and finally writes the integrated segment to a functional
-two-layer residual MLP. The fast-memory update is sequential within a segment:
+## Choosing a block
+
+| `model.arch.variant` | First possible effect of a write | Components |
+|---|---|---|
+| `mac` (default) | Next segment | Segment position embeddings, incoming memory retrieval, causal attention, residual and LayerNorm |
+| `gated_mac` | Same token | Per-block position embeddings, RMSNorm, SiLU memory projections, causal attention, gated post-write retrieval and a residual SwiGLU |
+
+In `mac` the block computes the current segment’s outputs before it writes.
+With `gradient_horizon: 1`, later segments can still read the carried state,
+but detachment cuts the training gradient to the write gates. Use at least
+two connected segments to test those gradients. A short stream may end before
+the second segment.
+
+`gated_mac` follows the composite block in ATCG-FM. It keeps separate causal
+histories for the incoming context query, the output query and the writes.
+At each position, the block optionally updates memory, then reads it immediately
+and gates the result into the residual stream. A later token cannot affect an
+earlier read. A comparison of the two variants changes the entire block, so use
+the memory-mode comparisons **within each variant** to isolate the effect of writes.
+
+The [synthetic experiment](../examples/tutorials/experiments/titans_methodological_inquiry.yaml)
+pairs `adaptive` with `frozen` to test writes and `frozen` with `none` to test
+retrieval. See [experiments](experiments.md) to preview or select particular runs.
+
+## Neural memory
+
+Both blocks use causal attention over persistent tokens, incoming retrievals
+and the current segment. Each writes to a functional two-layer residual MLP.
+The fast-memory update is sequential within a segment:
 
 ```text
 surprise_t = eta_t * surprise_(t-1) - theta_t * grad_W loss(W_(t-1); k_t, v_t)
@@ -35,11 +71,11 @@ The integration therefore separates three responsibilities:
 1. `NonOverlappingKmerTokenizer` losslessly maps canonical full k-mers to fixed
    ids and falls back to individual bases for ambiguous or trailing content.
 2. `OrderedStreamWindowDataset` assigns complete logical streams to batch slots
-   and emits `[batch, gradient horizon, 32]` windows without interleaving
+   and emits `[batch, gradient horizon, segment length]` windows without interleaving
    identities within a row.
-3. `StatefulCausalBatchAdapter` owns the `stream_id -> TitansState` table,
-   carries state between windows, and detaches it at each gradient-horizon
-   boundary.
+3. `StatefulCausalBatchAdapter` runs the active rows of each segment. Its
+   `StreamStateStore` carries detached state by stream ID and removes it when
+   the stream ends. Training and validation have separate stores.
 
 Rolling checkpoints include both the stream cursor and active fast-memory
 states. Resume therefore continues at the next unseen token with the exact
@@ -49,8 +85,14 @@ change training memory.
 
 ## Configuration
 
+Earlier YAML files with `model.kind: titans` and `model.titans` are normalized
+when loaded. Move the settings to `model.arch` and set `family: titans` for
+new configs. Update sweep paths from `model.titans.*` to `model.arch.*`.
+The normalized config changes IDs from the earlier PR format. Keep the original
+config with old results. The default `mac` retains the original weight keys.
+
 [`pretrain_titans.yaml`](../examples/tutorials/configs/pretrain_titans.yaml) is the
-paper-shaped configuration. Replace its FASTA path with a corpus containing
+original 32-token configuration. Replace its FASTA path with a corpus containing
 long genomic sequences, then run:
 
 ```bash

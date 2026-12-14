@@ -153,18 +153,27 @@ class RunSet(_Model):
     runs: tuple[Run, ...]
     contrasts: tuple[ResolvedContrast, ...]
 
-    def select(self, run_ids: Iterable[str] = ()) -> tuple[Run, ...]:
+    def select(self, run_ids: Iterable[str] = (), *, where: Mapping[str, Scalar] | None = None) -> tuple[Run, ...]:
+        """Select existing runs by ID and/or named variables, preserving the original identities."""
         requested = set(run_ids)
-        if not requested:
-            return self.runs
-        selected = tuple(run for run in self.runs if run.run_id in requested)
-        missing = requested - {run.run_id for run in selected}
+        missing = requested - {run.run_id for run in self.runs}
         if missing:
             raise ExperimentError(f"unknown run ids: {sorted(missing)}")
+        selected = tuple(run for run in self.runs if not requested or run.run_id in requested)
+        for name, value in (where or {}).items():
+            if not any(name in run.values for run in self.runs):
+                raise ExperimentError(f"unknown variable: {name}")
+            selected = tuple(
+                run for run in selected if run.values[name] == value and type(run.values[name]) is type(value)
+            )
+            if not selected:
+                raise ExperimentError(f"no runs match {name}={value!r} in this selection")
         return selected
 
-    def execute(self, run_ids: Iterable[str] = (), *, runner: Runner | None = None) -> dict[str, dict[str, float]]:
-        return {run.run_id: run.execute(runner=runner) for run in self.select(run_ids)}
+    def execute(
+        self, run_ids: Iterable[str] = (), *, where: Mapping[str, Scalar] | None = None, runner: Runner | None = None
+    ) -> dict[str, dict[str, float]]:
+        return {run.run_id: run.execute(runner=runner) for run in self.select(run_ids, where=where)}
 
 
 class Experiment(_Model):

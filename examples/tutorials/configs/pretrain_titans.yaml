@@ -14,9 +14,10 @@ encoder:
   kind: sequence
 
 model:
-  kind: titans
   hidden_size: 128
-  titans:
+  arch:
+    family: titans
+    variant: mac
     num_layers: 4
     num_attention_heads: 4
     persistent_tokens: 4
@@ -32,7 +33,6 @@ task:
   kind: causal
 
 stream:
-  enabled: true
   gradient_horizon: 3
   memory_mode: adaptive
   shuffle_streams: true

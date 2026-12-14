@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Annotated, Any, Literal
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, SerializerFunctionWrapHandler, model_serializer, model_validator
 
 from synbiotorch.exceptions import ConfigError
 
@@ -173,25 +173,13 @@ class GraphArch(BaseModel):
     num_attention_heads: int = 6
 
 
-# Discriminated on ``family``. Configs predating the union omit the tag and are
-# defaulted by the validators on ModelConfig (transformer) and RunConfig (graph,
-# when the encoder says so).
-ArchUnion = Annotated[ArchConfig | ConvArch | GraphArch, Field(discriminator="family")]
+class TitansArch(BaseModel):
+    """Stateful causal model with segment-level or gated per-token memory reads."""
 
+    model_config = ConfigDict(extra="forbid")
 
-def _tag_arch(data: Any, family: str) -> Any:
-    """Return ``data`` with ``model.arch.family`` defaulted, without mutating the input."""
-    if not isinstance(data, dict):
-        return data
-    arch = data.get("arch")
-    if not isinstance(arch, dict) or "family" in arch:
-        return data
-    return {**data, "arch": {"family": family, **arch}}
-
-
-class TitansConfig(BaseModel):
-    """Paper-deep TITANS Memory-as-Context architecture."""
-
+    family: Literal["titans"] = "titans"
+    variant: Literal["mac", "gated_mac"] = "mac"
     num_layers: int = 4
     num_attention_heads: int = 4
     persistent_tokens: int = 4
@@ -204,11 +192,11 @@ class TitansConfig(BaseModel):
     tie_embeddings: bool = True
 
     @model_validator(mode="after")
-    def _check_titans(self) -> "TitansConfig":
+    def _check_titans(self) -> "TitansArch":
         if self.num_layers <= 0 or self.num_attention_heads <= 0 or self.persistent_tokens <= 0:
             raise ConfigError("TITANS layers, heads, and persistent tokens must be positive")
-        if self.segment_length != 32:
-            raise ConfigError("the paper-deep TITANS MAC implementation requires segment_length: 32")
+        if self.segment_length <= 0:
+            raise ConfigError("TITANS segment_length must be positive")
         if self.memory_expansion_factor <= 0:
             raise ConfigError("TITANS memory expansion must be positive")
         if self.projection_kernel_size < 2:
@@ -222,8 +210,27 @@ class TitansConfig(BaseModel):
         return self
 
 
+# Compatibility for the original standalone MAC constructor.
+TitansConfig = TitansArch
+
+
+# Discriminated on ``family``. Configs predating the union omit the tag and are
+# defaulted by the validators on ModelConfig (transformer) and RunConfig (graph,
+# when the encoder says so).
+ArchUnion = Annotated[ArchConfig | ConvArch | GraphArch | TitansArch, Field(discriminator="family")]
+
+
+def _tag_arch(data: Any, family: str) -> Any:
+    """Return ``data`` with ``model.arch.family`` defaulted, without mutating the input."""
+    if not isinstance(data, dict):
+        return data
+    arch = data.get("arch")
+    if not isinstance(arch, dict) or "family" in arch:
+        return data
+    return {**data, "arch": {"family": family, **arch}}
+
+
 class ModelConfig(BaseModel):
-    kind: Literal["transformers", "titans"] = "transformers"
     # A HuggingFace hub id, or a local path to a checkpoint saved by a prior run
     # (e.g. the backbone written out by an MLM pretraining run).
     backbone: str = "zhihan1996/DNABERT-2-117M"
@@ -235,12 +242,30 @@ class ModelConfig(BaseModel):
     # so they are always built from ``arch`` and may omit this.
     from_scratch: bool = False
     arch: ArchUnion = Field(default_factory=ArchConfig)
-    titans: TitansConfig = Field(default_factory=TitansConfig)
 
     @model_validator(mode="before")
     @classmethod
     def _default_arch_family(cls, data: Any) -> Any:
-        """Tag an untagged ``arch`` as ``transformer``, the pre-union behavior."""
+        """Normalize legacy TITANS settings and tag untagged transformer architectures."""
+        if not isinstance(data, dict) or not ({"kind", "titans"} & data.keys()):
+            return _tag_arch(data, "transformer")
+
+        # The old resolved YAML included both architectures with unused defaults.
+        data = data.copy()
+        kind = data.pop("kind", None)
+        legacy = data.pop("titans", {})
+        if kind == "titans":
+            if "arch" in data and data["arch"] not in (ArchConfig(), ArchConfig().model_dump()):
+                raise ConfigError("use only model.arch.family: titans, without model.kind or model.titans")
+            data["arch"] = TitansArch.model_validate(legacy)
+            if data.get("from_scratch") is False:
+                del data["from_scratch"]
+            return data
+        if kind != "transformers" or TitansArch.model_validate(legacy) != TitansArch():
+            raise ConfigError("move TITANS settings to model.arch and set family: titans")
+        arch = data.get("arch")
+        if isinstance(arch, TitansArch) or (isinstance(arch, dict) and arch.get("family") == "titans"):
+            raise ConfigError("model.kind: transformers conflicts with model.arch.family: titans")
         return _tag_arch(data, "transformer")
 
     def _differs_from_default(self, name: str) -> bool:
@@ -272,16 +297,21 @@ class ModelConfig(BaseModel):
             raise ConfigError(f"model.backbone applies only to the transformer family, not '{family}'")
         if family == "conv" and self._differs_from_default("hidden_size"):
             raise ConfigError("model.hidden_size does not apply to the conv family; width comes from arch.channels")
+        if isinstance(self.arch, TitansArch):
+            if self.hidden_size <= 0 or self.hidden_size % self.arch.num_attention_heads:
+                raise ConfigError("model.hidden_size must be positive and divisible by TITANS attention heads")
+            if self._differs_from_default("dropout"):
+                raise ConfigError("model.dropout does not apply to TITANS")
         return self
 
-    @model_validator(mode="after")
-    def _check_model(self) -> "ModelConfig":
-        if self.kind == "titans":
-            if self.arch.family != "transformer":
-                raise ConfigError(f"TITANS is incompatible with model.arch.family '{self.arch.family}'")
-            if self.hidden_size % self.titans.num_attention_heads:
-                raise ConfigError("model.hidden_size must be divisible by TITANS attention heads")
-        return self
+    @model_serializer(mode="wrap")
+    def _resolved_model(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        # Sweeps and run IDs use the same fields as the resolved YAML.
+        fields = handler(self)
+        if isinstance(self.arch, TitansArch):
+            fields.pop("backbone", None)
+            fields.pop("dropout", None)
+        return fields
 
 
 class TaskConfig(BaseModel):
@@ -385,12 +415,15 @@ class PackingConfig(BaseModel):
     block_size: int = 512
 
 
+MemoryMode = Literal["adaptive", "frozen", "none"]
+
+
 class StreamConfig(BaseModel):
     """Ordered stateful sequence execution for recurrent or fast-weight models."""
 
     enabled: bool = False
     gradient_horizon: int = 3
-    memory_mode: Literal["adaptive", "frozen", "none"] = "adaptive"
+    memory_mode: MemoryMode = "adaptive"
     shuffle_streams: bool = True
 
     @model_validator(mode="after")
@@ -494,20 +527,24 @@ class RunConfig(BaseModel):
 
     @model_validator(mode="after")
     def _check_cross_layer_contracts(self) -> "RunConfig":
-        if self.model.kind != "titans":
+        if self.model.arch.family != "titans":
             if self.stream.enabled:
-                raise ConfigError("stream.enabled currently requires model.kind: titans")
+                raise ConfigError("stream.enabled currently requires model.arch.family: titans")
             return self
         if self.task.kind != "causal":
-            raise ConfigError("model.kind: titans requires task.kind: causal")
+            raise ConfigError("model.arch.family: titans requires task.kind: causal")
         if self.tokenizer.kind != "nonoverlap_kmer":
-            raise ConfigError("model.kind: titans currently requires tokenizer.kind: nonoverlap_kmer")
+            raise ConfigError("model.arch.family: titans currently requires tokenizer.kind: nonoverlap_kmer")
+        if self.encoder.kind != "sequence":
+            raise ConfigError("TITANS requires encoder.kind: sequence")
         if not self.stream.enabled:
-            raise ConfigError("model.kind: titans requires stream.enabled: true")
+            if "enabled" in self.stream.model_fields_set:
+                raise ConfigError("TITANS requires stream.enabled: true")
+            self.stream = self.stream.model_copy(update={"enabled": True})
         if self.streaming or self.packing.enabled:
             raise ConfigError("TITANS ordered streams do not use generic streaming or token packing")
-        if self.train.max_steps is None:
-            raise ConfigError("TITANS ordered-stream training requires train.max_steps")
+        if self.train.max_steps is None or self.train.max_steps <= 0:
+            raise ConfigError("TITANS ordered-stream training requires a positive train.max_steps")
         if self.train.num_workers != 0:
             raise ConfigError("TITANS stateful cursor checkpointing currently requires train.num_workers: 0")
         if self.train.distributed.strategy != "none":

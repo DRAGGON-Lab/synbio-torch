@@ -16,7 +16,7 @@ from synbiotorch.config import (
     SplitConfig,
     StreamConfig,
     TaskConfig,
-    TitansConfig,
+    TitansArch,
     TokenizerConfig,
     TrainConfig,
 )
@@ -40,8 +40,8 @@ from synbiotorch.types import Alphabet, Design, Sequence
 CPU = torch.device("cpu")
 
 
-def _architecture(*, layers: int = 1, heads: int = 2) -> TitansConfig:
-    return TitansConfig(
+def _architecture(*, layers: int = 1, heads: int = 2) -> TitansArch:
+    return TitansArch(
         num_layers=layers,
         num_attention_heads=heads,
         persistent_tokens=2,
@@ -254,7 +254,7 @@ def test_stateful_adapter_isolates_streams_and_serializes_active_state():
     first = adapter.stream_states["https://example.org/a"]
     second = adapter.stream_states["https://example.org/b"]
     assert first is not second
-    restored = StatefulCausalBatchAdapter()
+    restored = StatefulCausalBatchAdapter(state_from_dict=model.state_from_dict)
     restored.load_state_dict(adapter.state_dict())
     assert set(restored.stream_states) == set(adapter.stream_states)
 
@@ -268,7 +268,7 @@ class _StopAtStep(Callback):
             trainer.should_stop = True
 
 
-def _stateful_training_components(seed: int = 12):
+def _stateful_training_components(variant: str, seed: int = 12):
     tokenizer = NonOverlappingKmerTokenizer(k=1)
     designs = [
         _design("a", "ACGT" * 100),
@@ -284,10 +284,18 @@ def _stateful_training_components(seed: int = 12):
         seed=seed,
         shuffle_streams=False,
     )
-    return tokenizer, DataLoader(dataset, batch_size=None), StatefulCausalBatchAdapter()
+    model = TitansCausalLM(
+        _architecture().model_copy(update={"variant": variant}),
+        vocab_size=tokenizer.vocab_size,
+        pad_token_id=tokenizer.pad_token_id,
+        d_model=8,
+    )
+    adapter = StatefulCausalBatchAdapter(state_from_dict=model.state_from_dict)
+    return model, DataLoader(dataset, batch_size=None), adapter
 
 
-def test_titans_checkpoint_resumes_model_cursor_and_fast_state_exactly(tmp_path):
+@pytest.mark.parametrize("variant", ["mac", "gated_mac"])
+def test_titans_checkpoint_resumes_model_cursor_and_fast_state_exactly(tmp_path, variant):
     config = TrainConfig(
         batch_size=2,
         max_steps=2,
@@ -297,9 +305,9 @@ def test_titans_checkpoint_resumes_model_cursor_and_fast_state_exactly(tmp_path)
     )
 
     set_seed(11)
-    tokenizer, loader, adapter = _stateful_training_components()
+    model, loader, adapter = _stateful_training_components(variant)
     full = Trainer(
-        _model(vocab_size=tokenizer.vocab_size),
+        model,
         CausalLMTask(),
         config,
         batch_adapter=adapter,
@@ -308,9 +316,9 @@ def test_titans_checkpoint_resumes_model_cursor_and_fast_state_exactly(tmp_path)
     full.fit(loader)
 
     set_seed(11)
-    tokenizer, loader, adapter = _stateful_training_components()
+    model, loader, adapter = _stateful_training_components(variant)
     partial = Trainer(
-        _model(vocab_size=tokenizer.vocab_size),
+        model,
         CausalLMTask(),
         config,
         callbacks=[_StopAtStep(1)],
@@ -322,9 +330,9 @@ def test_titans_checkpoint_resumes_model_cursor_and_fast_state_exactly(tmp_path)
     partial.save_checkpoint(checkpoint, epoch=partial.current_epoch, metrics={})
 
     set_seed(99)
-    tokenizer, loader, adapter = _stateful_training_components()
+    model, loader, adapter = _stateful_training_components(variant)
     resumed = Trainer(
-        _model(vocab_size=tokenizer.vocab_size),
+        model,
         CausalLMTask(),
         config,
         batch_adapter=adapter,
@@ -352,7 +360,7 @@ def test_titans_checkpoint_resumes_model_cursor_and_fast_state_exactly(tmp_path)
 def test_titans_generation_is_seeded_and_segment_aware():
     set_seed(5)
     model = _model(vocab_size=16)
-    prompt = [2, 3, 4]
+    prompt = [2, 3, 4] * 10
     first = generate_titans(
         model,
         prompt,
@@ -367,19 +375,19 @@ def test_titans_generation_is_seeded_and_segment_aware():
         seed=9,
         forbidden_token_ids=(0, 1),
     )
-    assert first == second and len(first) == 7
+    assert first == second and len(first) == len(prompt) + 4
 
 
 def test_titans_config_rejects_unsafe_initial_execution_modes():
     base = {
         "corpus": {"source": "synthetic"},
         "tokenizer": {"kind": "nonoverlap_kmer", "k": 6},
-        "model": {"kind": "titans", "hidden_size": 8, "titans": {"num_attention_heads": 2}},
+        "model": {"hidden_size": 8, "arch": {"family": "titans", "num_attention_heads": 2}},
         "task": {"kind": "causal"},
         "stream": {"enabled": True},
         "train": {"max_steps": 1, "amp": False, "precision": "fp32"},
     }
-    assert RunConfig.model_validate(base).model.kind == "titans"
+    assert RunConfig.model_validate(base).model.arch.family == "titans"
     unsafe = [
         {**base, "encoder": {"kind": "graph"}},
         {**base, "streaming": True},
@@ -406,9 +414,8 @@ def test_titans_pipeline_runs_through_existing_trainer(tmp_path):
         ),
         tokenizer=TokenizerConfig(kind="nonoverlap_kmer", k=1),
         model=ModelConfig(
-            kind="titans",
             hidden_size=8,
-            titans=_architecture(),
+            arch=_architecture(),
         ),
         task=TaskConfig(kind="causal"),
         stream=StreamConfig(enabled=True, gradient_horizon=1),

@@ -1,4 +1,4 @@
-"""Exact paper-deep neural memory used by the TITANS MAC block."""
+"""Functional neural memory and causal projection histories for TITANS."""
 
 from __future__ import annotations
 
@@ -100,9 +100,11 @@ class NeuralMemory(nn.Module):
         alpha_initial: float = 0.001,
         eta_initial: float = 0.9,
         theta_initial: float = 0.001,
+        silu_projection: bool = False,
     ) -> None:
         super().__init__()
         self.d_model = d_model
+        self.projection_activation = nn.SiLU() if silu_projection else nn.Identity()
         self.projection_kernel_size = projection_kernel_size
         self.memory = PaperResidualMemory(d_model, expansion_factor)
         self.query_projection = nn.Linear(d_model, d_model, bias=False)
@@ -163,14 +165,19 @@ class NeuralMemory(nn.Module):
         if history.shape != (expected, self.d_model):
             raise ValueError("causal projection history has the wrong shape")
         combined = torch.cat((history.to(inputs), inputs), dim=0)
-        projected = projection(combined).transpose(0, 1).unsqueeze(0)
+        projected = self.projection_activation(projection(combined)).transpose(0, 1).unsqueeze(0)
         convolved = convolution(projected).squeeze(0).transpose(0, 1)
         return convolved, combined[-expected:]
 
     @staticmethod
     def _unit(values: Tensor) -> Tensor:
         epsilon = torch.finfo(values.dtype).eps
-        return values / values.norm(dim=-1, keepdim=True).clamp_min(epsilon)
+        # A zero padding vector has no norm Hessian. Keep it out of the
+        # differentiable norm entirely, even when the first derivative is zero.
+        zero = values.eq(0).all(dim=-1, keepdim=True)
+        # Preserve the projection's strides so nonzero rows keep the original reduction order.
+        norm = torch.where(zero, 1.0, values).norm(dim=-1, keepdim=True)
+        return values / norm.masked_fill(zero, epsilon).clamp_min(epsilon)
 
     def read_with_history(self, state: NeuralMemoryState, inputs: Tensor) -> tuple[Tensor, Tensor]:
         # Attention can use the enclosing AMP policy, but the functional fast
@@ -225,6 +232,37 @@ class NeuralMemory(nn.Module):
             )
         return OrderedDict(zip(fast_weights, gradients))
 
+    def _write(
+        self,
+        fast_weights: TensorMap,
+        surprise: TensorMap,
+        key: Tensor,
+        value: Tensor,
+        gates: ParameterGates,
+        position: int,
+        create_graph: bool,
+    ) -> tuple[TensorMap, TensorMap]:
+        gradient = self._surprise_gradient(
+            fast_weights,
+            key,
+            value,
+            create_graph=create_graph,
+        )
+        next_surprise: TensorMap = OrderedDict()
+        next_weights: TensorMap = OrderedDict()
+        for name in fast_weights:
+            alpha = gates.alpha[name][position]
+            eta = gates.eta[name][position]
+            theta = gates.theta[name][position]
+            next_surprise[name] = eta * surprise[name] - theta * gradient[name]
+            next_weights[name] = (1.0 - alpha) * fast_weights[name] + next_surprise[name]
+        if not create_graph:
+            next_weights = OrderedDict(
+                (name, value.detach().requires_grad_(True)) for name, value in next_weights.items()
+            )
+            next_surprise = OrderedDict((name, value.detach()) for name, value in next_surprise.items())
+        return next_weights, next_surprise
+
     def update(
         self,
         state: NeuralMemoryState,
@@ -234,41 +272,75 @@ class NeuralMemory(nn.Module):
         query_history: Tensor,
         create_graph: bool,
     ) -> NeuralMemoryState:
+        """Segment MAC only needs the final weights for the next segment."""
+        next_state, _ = self._scan(
+            state, inputs, valid_mask, query_history, update_memory=True, create_graph=create_graph
+        )
+        return next_state
+
+    def update_and_read(
+        self,
+        state: NeuralMemoryState,
+        inputs: Tensor,
+        *,
+        valid_mask: Tensor,
+        query_history: Tensor,
+        update_memory: bool,
+        create_graph: bool,
+    ) -> tuple[NeuralMemoryState, Tensor]:
+        """Read immediately after each optional write, before visiting the next token."""
+        if state.output_query_history is None:
+            raise ValueError("post-update reads require a separate output query history")
+        next_state, retrieval = self._scan(
+            state, inputs, valid_mask, query_history, update_memory=update_memory, create_graph=create_graph
+        )
+        assert retrieval is not None
+        return next_state, retrieval
+
+    def _scan(
+        self,
+        state: NeuralMemoryState,
+        inputs: Tensor,
+        valid_mask: Tensor,
+        query_history: Tensor,
+        *,
+        update_memory: bool,
+        create_graph: bool,
+    ) -> tuple[NeuralMemoryState, Tensor | None]:
         with torch.autocast(device_type=inputs.device.type, enabled=False):
             memory_inputs = self._memory_inputs(inputs)
             keys, values, write_history = self._project_writes(state, memory_inputs)
-            gates = self.gates(memory_inputs)
+            gates = self.gates(memory_inputs) if update_memory else None
+            output_history = state.output_query_history
+            queries = None
+            if output_history is not None:
+                projected, output_history = self._project(
+                    self.query_projection, self.query_convolution, memory_inputs, output_history
+                )
+                queries = self._unit(projected)
             fast_weights = OrderedDict(state.fast_weights.items())
             surprise = OrderedDict(state.surprise.items())
+            reads: list[Tensor] = []
             for position in range(memory_inputs.shape[0]):
-                if not bool(valid_mask[position].item()):
-                    continue
-                gradient = self._surprise_gradient(
-                    fast_weights,
-                    keys[position],
-                    values[position],
-                    create_graph=create_graph,
-                )
-                next_surprise: TensorMap = OrderedDict()
-                next_weights: TensorMap = OrderedDict()
-                for name in fast_weights:
-                    alpha = gates.alpha[name][position]
-                    eta = gates.eta[name][position]
-                    theta = gates.theta[name][position]
-                    next_surprise[name] = eta * surprise[name] - theta * gradient[name]
-                    next_weights[name] = (1.0 - alpha) * fast_weights[name] + next_surprise[name]
-                if not create_graph:
-                    next_weights = OrderedDict(
-                        (name, value.detach().requires_grad_(True)) for name, value in next_weights.items()
+                valid = bool(valid_mask[position].item())
+                if valid and gates is not None:
+                    fast_weights, surprise = self._write(
+                        fast_weights, surprise, keys[position], values[position], gates, position, create_graph
                     )
-                    next_surprise = OrderedDict((name, value.detach()) for name, value in next_surprise.items())
-                fast_weights, surprise = next_weights, next_surprise
-            return NeuralMemoryState(
+                if queries is not None:
+                    reads.append(
+                        self._functional_memory(fast_weights, queries[position])
+                        if valid
+                        else torch.zeros_like(queries[position])
+                    )
+            next_state = NeuralMemoryState(
                 fast_weights=fast_weights,
                 surprise=surprise,
                 query_history=query_history,
                 write_history=write_history,
+                output_query_history=output_history,
             )
+            return next_state, torch.stack(reads) if reads else None
 
     def freeze(
         self,
