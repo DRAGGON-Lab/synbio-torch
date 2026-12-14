@@ -12,7 +12,7 @@ from pathlib import Path
 import synbiotorch._sbol as sbol
 
 FIXTURES = Path(__file__).parent / "fixtures" / "sbol"
-DEMO_GENBANK = Path(__file__).parent.parent / "examples" / "data" / "demo_tu.gb"
+DEMO_GENBANK = Path(__file__).parent.parent / "examples" / "tutorials" / "data" / "demo_tu.gb"
 
 
 def test_import_genbank_yields_component_with_features() -> None:

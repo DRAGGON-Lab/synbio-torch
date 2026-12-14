@@ -111,7 +111,7 @@ iterates shards lazily, assigns each record to a partition by `hash` split, and 
 under a multi-worker DataLoader — gives each worker a disjoint set of shards.
 
 ```bash
-synbiotorch ingest examples/configs/ingest_genbank.yaml   # materialize without training
+synbiotorch ingest examples/tutorials/configs/ingest_genbank.yaml   # materialize without training
 ```
 
 ## Test fixtures
