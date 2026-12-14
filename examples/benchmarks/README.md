@@ -5,6 +5,7 @@ Run each linked guide from the repository root. Scores use different targets and
 | Paper | Experiment | Scope |
 |---|---|---|
 | [Kosuri 2013](kosuri2013/README.md) | `encoders` | Sequence, structure and graph comparisons on two splits |
+| [Urtecho 2018](urtecho2018/README.md) | `reproduction`, `ensemble`, `replicate_validation` | Reporter library, paired splits and replicate holdouts |
 | [Höllerer 2020](hollerer2020/README.md) | `transformers` | Character, k-mer and DNABERT-2 on the published test set |
 | [Urtecho 2020](urtecho2020/README.md) | `models` | Genome-wide promoter classification and regression |
 
