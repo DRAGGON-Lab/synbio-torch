@@ -1,0 +1,147 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="502" viewBox="0 0 1024 502" role="img" aria-labelledby="title desc">
+<title id="title">Höllerer · Test interval coverage error</title>
+<desc id="desc">Each cell shows observed coverage minus nominal coverage in percentage points. Red indicates undercoverage. The combined ensemble is closest to nominal across the nine common levels among the reproduced groups.</desc>
+<rect width="1024" height="502" fill="#f8fafc" rx="12"/>
+<g font-family="system-ui,sans-serif" fill="#182b47">
+<text x="30" y="45" font-size="26" font-weight="bold">How often do the intervals cover the observed IFP?</text>
+<text x="30" y="76" font-size="17">Observed minus nominal coverage in percentage points  ·  27,654 test rows</text>
+<text x="30" y="122" font-size="16" font-weight="bold">Nominal</text>
+<text x="198" y="122" text-anchor="middle" font-size="16" font-weight="bold">10%</text>
+<text x="281" y="122" text-anchor="middle" font-size="16" font-weight="bold">20%</text>
+<text x="364" y="122" text-anchor="middle" font-size="16" font-weight="bold">30%</text>
+<text x="447" y="122" text-anchor="middle" font-size="16" font-weight="bold">40%</text>
+<text x="530" y="122" text-anchor="middle" font-size="16" font-weight="bold">50%</text>
+<text x="613" y="122" text-anchor="middle" font-size="16" font-weight="bold">60%</text>
+<text x="696" y="122" text-anchor="middle" font-size="16" font-weight="bold">70%</text>
+<text x="779" y="122" text-anchor="middle" font-size="16" font-weight="bold">80%</text>
+<text x="862" y="122" text-anchor="middle" font-size="16" font-weight="bold">90%</text>
+<text x="945" y="122" text-anchor="middle" font-size="16" font-weight="bold">95%</text>
+<text x="30" y="164" font-size="17" font-weight="600">Published</text>
+<rect x="159" y="138" width="78" height="41" rx="4" fill="#bfe9dc"/>
+<text x="198" y="164" font-size="16" text-anchor="middle" fill="#182b47">+1.32</text>
+<rect x="242" y="138" width="78" height="41" rx="4" fill="#e8edf2"/>
+<text x="281" y="164" font-size="16" text-anchor="middle" fill="#182b47">-0.19</text>
+<rect x="325" y="138" width="78" height="41" rx="4" fill="#e8edf2"/>
+<text x="364" y="164" font-size="16" text-anchor="middle" fill="#182b47">-0.64</text>
+<rect x="408" y="138" width="78" height="41" rx="4" fill="#e8edf2"/>
+<text x="447" y="164" font-size="16" text-anchor="middle" fill="#182b47">-0.75</text>
+<rect x="491" y="138" width="78" height="41" rx="4" fill="#e8edf2"/>
+<text x="530" y="164" font-size="16" text-anchor="middle" fill="#182b47">-0.74</text>
+<rect x="574" y="138" width="78" height="41" rx="4" fill="#e8edf2"/>
+<text x="613" y="164" font-size="16" text-anchor="middle" fill="#182b47">-0.09</text>
+<rect x="657" y="138" width="78" height="41" rx="4" fill="#e8edf2"/>
+<text x="696" y="164" font-size="16" text-anchor="middle" fill="#182b47">+0.92</text>
+<rect x="740" y="138" width="78" height="41" rx="4" fill="#bfe9dc"/>
+<text x="779" y="164" font-size="16" text-anchor="middle" fill="#182b47">+1.00</text>
+<rect x="823" y="138" width="78" height="41" rx="4" fill="#e8edf2"/>
+<text x="862" y="164" font-size="16" text-anchor="middle" fill="#182b47">-0.06</text>
+<rect x="906" y="138" width="78" height="41" rx="4" fill="#e8edf2"/>
+<text x="945" y="164" font-size="16" text-anchor="middle" fill="#182b47">—</text>
+<text x="30" y="210" font-size="17" font-weight="600">Single A</text>
+<rect x="159" y="184" width="78" height="41" rx="4" fill="#bfe9dc"/>
+<text x="198" y="210" font-size="16" text-anchor="middle" fill="#182b47">+1.18</text>
+<rect x="242" y="184" width="78" height="41" rx="4" fill="#bfe9dc"/>
+<text x="281" y="210" font-size="16" text-anchor="middle" fill="#182b47">+2.36</text>
+<rect x="325" y="184" width="78" height="41" rx="4" fill="#bfe9dc"/>
+<text x="364" y="210" font-size="16" text-anchor="middle" fill="#182b47">+3.22</text>
+<rect x="408" y="184" width="78" height="41" rx="4" fill="#bfe9dc"/>
+<text x="447" y="210" font-size="16" text-anchor="middle" fill="#182b47">+3.82</text>
+<rect x="491" y="184" width="78" height="41" rx="4" fill="#bfe9dc"/>
+<text x="530" y="210" font-size="16" text-anchor="middle" fill="#182b47">+3.51</text>
+<rect x="574" y="184" width="78" height="41" rx="4" fill="#bfe9dc"/>
+<text x="613" y="210" font-size="16" text-anchor="middle" fill="#182b47">+2.52</text>
+<rect x="657" y="184" width="78" height="41" rx="4" fill="#e8edf2"/>
+<text x="696" y="210" font-size="16" text-anchor="middle" fill="#182b47">+0.82</text>
+<rect x="740" y="184" width="78" height="41" rx="4" fill="#ffdfd6"/>
+<text x="779" y="210" font-size="16" text-anchor="middle" fill="#182b47">-1.81</text>
+<rect x="823" y="184" width="78" height="41" rx="4" fill="#ffdfd6"/>
+<text x="862" y="210" font-size="16" text-anchor="middle" fill="#182b47">-4.70</text>
+<rect x="906" y="184" width="78" height="41" rx="4" fill="#f1a798"/>
+<text x="945" y="210" font-size="16" text-anchor="middle" fill="#182b47">-6.44</text>
+<text x="30" y="256" font-size="17" font-weight="600">Single B</text>
+<rect x="159" y="230" width="78" height="41" rx="4" fill="#f1a798"/>
+<text x="198" y="256" font-size="16" text-anchor="middle" fill="#182b47">-5.93</text>
+<rect x="242" y="230" width="78" height="41" rx="4" fill="#9f342e"/>
+<text x="281" y="256" font-size="16" text-anchor="middle" fill="white">-11.96</text>
+<rect x="325" y="230" width="78" height="41" rx="4" fill="#9f342e"/>
+<text x="364" y="256" font-size="16" text-anchor="middle" fill="white">-17.69</text>
+<rect x="408" y="230" width="78" height="41" rx="4" fill="#9f342e"/>
+<text x="447" y="256" font-size="16" text-anchor="middle" fill="white">-23.37</text>
+<rect x="491" y="230" width="78" height="41" rx="4" fill="#9f342e"/>
+<text x="530" y="256" font-size="16" text-anchor="middle" fill="white">-28.97</text>
+<rect x="574" y="230" width="78" height="41" rx="4" fill="#9f342e"/>
+<text x="613" y="256" font-size="16" text-anchor="middle" fill="white">-33.81</text>
+<rect x="657" y="230" width="78" height="41" rx="4" fill="#9f342e"/>
+<text x="696" y="256" font-size="16" text-anchor="middle" fill="white">-38.32</text>
+<rect x="740" y="230" width="78" height="41" rx="4" fill="#9f342e"/>
+<text x="779" y="256" font-size="16" text-anchor="middle" fill="white">-41.81</text>
+<rect x="823" y="230" width="78" height="41" rx="4" fill="#9f342e"/>
+<text x="862" y="256" font-size="16" text-anchor="middle" fill="white">-42.78</text>
+<rect x="906" y="230" width="78" height="41" rx="4" fill="#9f342e"/>
+<text x="945" y="256" font-size="16" text-anchor="middle" fill="white">-40.87</text>
+<text x="30" y="302" font-size="17" font-weight="600">Five A</text>
+<rect x="159" y="276" width="78" height="41" rx="4" fill="#bfe9dc"/>
+<text x="198" y="302" font-size="16" text-anchor="middle" fill="#182b47">+5.25</text>
+<rect x="242" y="276" width="78" height="41" rx="4" fill="#1b645c"/>
+<text x="281" y="302" font-size="16" text-anchor="middle" fill="white">+10.04</text>
+<rect x="325" y="276" width="78" height="41" rx="4" fill="#1b645c"/>
+<text x="364" y="302" font-size="16" text-anchor="middle" fill="white">+13.78</text>
+<rect x="408" y="276" width="78" height="41" rx="4" fill="#1b645c"/>
+<text x="447" y="302" font-size="16" text-anchor="middle" fill="white">+15.75</text>
+<rect x="491" y="276" width="78" height="41" rx="4" fill="#1b645c"/>
+<text x="530" y="302" font-size="16" text-anchor="middle" fill="white">+16.21</text>
+<rect x="574" y="276" width="78" height="41" rx="4" fill="#1b645c"/>
+<text x="613" y="302" font-size="16" text-anchor="middle" fill="white">+14.32</text>
+<rect x="657" y="276" width="78" height="41" rx="4" fill="#1b645c"/>
+<text x="696" y="302" font-size="16" text-anchor="middle" fill="white">+10.78</text>
+<rect x="740" y="276" width="78" height="41" rx="4" fill="#bfe9dc"/>
+<text x="779" y="302" font-size="16" text-anchor="middle" fill="#182b47">+6.07</text>
+<rect x="823" y="276" width="78" height="41" rx="4" fill="#e8edf2"/>
+<text x="862" y="302" font-size="16" text-anchor="middle" fill="#182b47">-0.08</text>
+<rect x="906" y="276" width="78" height="41" rx="4" fill="#ffdfd6"/>
+<text x="945" y="302" font-size="16" text-anchor="middle" fill="#182b47">-3.40</text>
+<text x="30" y="348" font-size="17" font-weight="600">Five B</text>
+<rect x="159" y="322" width="78" height="41" rx="4" fill="#ffdfd6"/>
+<text x="198" y="348" font-size="16" text-anchor="middle" fill="#182b47">-3.50</text>
+<rect x="242" y="322" width="78" height="41" rx="4" fill="#f1a798"/>
+<text x="281" y="348" font-size="16" text-anchor="middle" fill="#182b47">-6.92</text>
+<rect x="325" y="322" width="78" height="41" rx="4" fill="#9f342e"/>
+<text x="364" y="348" font-size="16" text-anchor="middle" fill="white">-10.13</text>
+<rect x="408" y="322" width="78" height="41" rx="4" fill="#9f342e"/>
+<text x="447" y="348" font-size="16" text-anchor="middle" fill="white">-13.16</text>
+<rect x="491" y="322" width="78" height="41" rx="4" fill="#9f342e"/>
+<text x="530" y="348" font-size="16" text-anchor="middle" fill="white">-16.36</text>
+<rect x="574" y="322" width="78" height="41" rx="4" fill="#9f342e"/>
+<text x="613" y="348" font-size="16" text-anchor="middle" fill="white">-19.17</text>
+<rect x="657" y="322" width="78" height="41" rx="4" fill="#9f342e"/>
+<text x="696" y="348" font-size="16" text-anchor="middle" fill="white">-21.71</text>
+<rect x="740" y="322" width="78" height="41" rx="4" fill="#9f342e"/>
+<text x="779" y="348" font-size="16" text-anchor="middle" fill="white">-23.57</text>
+<rect x="823" y="322" width="78" height="41" rx="4" fill="#9f342e"/>
+<text x="862" y="348" font-size="16" text-anchor="middle" fill="white">-24.62</text>
+<rect x="906" y="322" width="78" height="41" rx="4" fill="#9f342e"/>
+<text x="945" y="348" font-size="16" text-anchor="middle" fill="white">-23.69</text>
+<text x="30" y="394" font-size="17" font-weight="600">Combined</text>
+<rect x="159" y="368" width="78" height="41" rx="4" fill="#e8edf2"/>
+<text x="198" y="394" font-size="16" text-anchor="middle" fill="#182b47">+0.22</text>
+<rect x="242" y="368" width="78" height="41" rx="4" fill="#e8edf2"/>
+<text x="281" y="394" font-size="16" text-anchor="middle" fill="#182b47">+0.39</text>
+<rect x="325" y="368" width="78" height="41" rx="4" fill="#e8edf2"/>
+<text x="364" y="394" font-size="16" text-anchor="middle" fill="#182b47">+0.57</text>
+<rect x="408" y="368" width="78" height="41" rx="4" fill="#e8edf2"/>
+<text x="447" y="394" font-size="16" text-anchor="middle" fill="#182b47">+0.96</text>
+<rect x="491" y="368" width="78" height="41" rx="4" fill="#bfe9dc"/>
+<text x="530" y="394" font-size="16" text-anchor="middle" fill="#182b47">+1.04</text>
+<rect x="574" y="368" width="78" height="41" rx="4" fill="#bfe9dc"/>
+<text x="613" y="394" font-size="16" text-anchor="middle" fill="#182b47">+1.18</text>
+<rect x="657" y="368" width="78" height="41" rx="4" fill="#e8edf2"/>
+<text x="696" y="394" font-size="16" text-anchor="middle" fill="#182b47">+0.73</text>
+<rect x="740" y="368" width="78" height="41" rx="4" fill="#e8edf2"/>
+<text x="779" y="394" font-size="16" text-anchor="middle" fill="#182b47">-0.46</text>
+<rect x="823" y="368" width="78" height="41" rx="4" fill="#ffdfd6"/>
+<text x="862" y="394" font-size="16" text-anchor="middle" fill="#182b47">-2.94</text>
+<rect x="906" y="368" width="78" height="41" rx="4" fill="#f1a798"/>
+<text x="945" y="394" font-size="16" text-anchor="middle" fill="#182b47">-5.07</text>
+<text x="30" y="447" font-size="16"><tspan fill="#9f342e">Negative · fewer hits</tspan><tspan dx="36">Gray · within 1 pp or missing (—)</tspan><tspan dx="36" fill="#1b645c">Positive · more hits</tspan></text>
+<text x="30" y="477" font-size="15">Figure 4f provides a descriptive reference. Reproduction uses equal-tailed Beta mixture intervals.</text>
+</g></svg>

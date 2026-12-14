@@ -14,8 +14,8 @@ one CSV the ``table`` source reads.
 The SAPIENs test arrays define the fixed held-out set (27,654 variants) on which
 the paper reports R^2 = 0.9265 (10-model ensemble) / 0.9148 (single ResNet), so a
 ``column`` split over this CSV yields a metric comparable to those numbers. The
-train/validation boundary is not pinned upstream, so it is drawn here with a
-fixed seed; it affects only early-stopping, not the test metric.
+historical transformer example draws its own validation split with a fixed
+seed. The SAPIENs study separately recovers the authors' Split0 boundary.
 
 Usage::
 

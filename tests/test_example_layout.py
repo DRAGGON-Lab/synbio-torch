@@ -41,3 +41,16 @@ def test_archived_experiments(paper: str, experiment: str, count: int) -> None:
             assert ROOT / row["predictions"] == archive
         with np.load(archive, allow_pickle=False) as data:
             assert data["y_true"].shape == data["y_pred"].shape == (row["n_test"],)
+
+
+def test_hollerer_comparison(monkeypatch) -> None:
+    monkeypatch.syspath_prepend(str(ROOT))
+    from examples.benchmarks.hollerer2020 import compare
+
+    rows, audit = compare.compare()
+    archived = json.loads((compare.BASE / "results/comparison.json").read_text())
+    assert len(rows) == len(archived) == 14
+    for row, reference in zip(rows, archived, strict=True):
+        assert row == pytest.approx(reference)
+    assert set(audit["groups"]) == set(compare.GROUPS)
+    assert audit["paper_mean_abs_gap_pp"] == compare.read(compare.METRICS / "calibration.json")["paper_mean_abs_gap_pp"]
