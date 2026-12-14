@@ -1,0 +1,114 @@
+[
+  {
+    "source": "paper",
+    "model": "Ridge Reg.",
+    "n_test": 27654,
+    "r2": 0.67793596,
+    "mae": 0.117872389,
+    "rmse": 0.150328314
+  },
+  {
+    "source": "paper",
+    "model": "k-NN",
+    "n_test": 27654,
+    "r2": 0.73793445,
+    "mae": 0.103203772,
+    "rmse": 0.135604667
+  },
+  {
+    "source": "paper",
+    "model": "Random Forest",
+    "n_test": 27654,
+    "r2": 0.83494897,
+    "mae": 0.074910654,
+    "rmse": 0.107616482
+  },
+  {
+    "source": "paper",
+    "model": "GTB",
+    "n_test": 27654,
+    "r2": 0.89295393,
+    "mae": 0.065705729,
+    "rmse": 0.087498881
+  },
+  {
+    "source": "paper",
+    "model": "ResNet",
+    "n_test": 27654,
+    "r2": 0.914831919,
+    "mae": 0.04450362,
+    "rmse": 0.077305091
+  },
+  {
+    "source": "paper",
+    "model": "SAPIENs",
+    "n_test": 27654,
+    "r2": 0.926539305,
+    "mae": 0.039482919,
+    "rmse": 0.071795493
+  },
+  {
+    "source": "archive",
+    "model": "char (from scratch)",
+    "n_test": 27654,
+    "r2": 0.905551016330719,
+    "mae": 0.04783201590180397,
+    "rmse": 0.0814082330273593
+  },
+  {
+    "source": "archive",
+    "model": "k-mer (from scratch)",
+    "n_test": 27654,
+    "r2": 0.9179614782333374,
+    "mae": 0.04287191480398178,
+    "rmse": 0.07587149404538739
+  },
+  {
+    "source": "archive",
+    "model": "DNABERT-2 (fine-tuned)",
+    "n_test": 27654,
+    "r2": 0.8903798460960388,
+    "mae": 0.05397789925336838,
+    "rmse": 0.08770308230282374
+  },
+  {
+    "source": "reproduction",
+    "model": "Single A",
+    "n_test": 27654,
+    "r2": 0.9107544030527198,
+    "mae": 0.045805038309386724,
+    "rmse": 0.07913399029750137
+  },
+  {
+    "source": "reproduction",
+    "model": "Single B",
+    "n_test": 27654,
+    "r2": 0.9160943678545485,
+    "mae": 0.04393954429855615,
+    "rmse": 0.07673000435501244
+  },
+  {
+    "source": "reproduction",
+    "model": "Five A",
+    "n_test": 27654,
+    "r2": 0.9241870112734996,
+    "mae": 0.04163514713717606,
+    "rmse": 0.07293592159538327
+  },
+  {
+    "source": "reproduction",
+    "model": "Five B",
+    "n_test": 27654,
+    "r2": 0.9240844131738892,
+    "mae": 0.040412435954742275,
+    "rmse": 0.07298525718458447
+  },
+  {
+    "source": "reproduction",
+    "model": "Ten combined",
+    "n_test": 27654,
+    "r2": 0.9273581440648035,
+    "mae": 0.03934627572115478,
+    "rmse": 0.07139423291406194
+  }
+]

@@ -1,0 +1,88 @@
+{
+  "doi": "10.1038/s41467-020-17222-4",
+  "source": "https://github.com/BorgwardtLab/SAPIENs/tree/316a562e85379b03ba3bea8f5149391f59c581ed/data/sourcedata_folder",
+  "sha256": {
+    "Fig4b.txt": "6214e98506334a4951e616353af9772cdd0bea6568096aaa09c1b038becec51c",
+    "Fig4f.txt": "5dcc8ffed6a3a718a653102f73ec0ec054472edd24002fb06b407932479a20c5"
+  },
+  "models": {
+    "Ridge Reg.": {
+      "r2": 0.67793596,
+      "mae": 0.117872389,
+      "rmse": 0.150328314,
+      "within_twofold": 0.513813553
+    },
+    "k-NN": {
+      "r2": 0.73793445,
+      "mae": 0.103203772,
+      "rmse": 0.135604667,
+      "within_twofold": 0.551312649
+    },
+    "Random Forest": {
+      "r2": 0.83494897,
+      "mae": 0.074910654,
+      "rmse": 0.107616482,
+      "within_twofold": 0.635965864
+    },
+    "GTB": {
+      "r2": 0.89295393,
+      "mae": 0.065705729,
+      "rmse": 0.087498881,
+      "within_twofold": 0.684674911
+    },
+    "ResNet": {
+      "r2": 0.914831919,
+      "mae": 0.04450362,
+      "rmse": 0.077305091,
+      "within_twofold": 0.7565632458
+    },
+    "SAPIENs": {
+      "r2": 0.926539305,
+      "mae": 0.039482919,
+      "rmse": 0.071795493,
+      "within_twofold": 0.7867216316
+    }
+  },
+  "coverage": [
+    {
+      "nominal": 1.0,
+      "coverage": 1.0
+    },
+    {
+      "nominal": 0.9,
+      "coverage": 0.8994
+    },
+    {
+      "nominal": 0.8,
+      "coverage": 0.81
+    },
+    {
+      "nominal": 0.7,
+      "coverage": 0.7092
+    },
+    {
+      "nominal": 0.6,
+      "coverage": 0.5991
+    },
+    {
+      "nominal": 0.5,
+      "coverage": 0.4926
+    },
+    {
+      "nominal": 0.4,
+      "coverage": 0.3925
+    },
+    {
+      "nominal": 0.3,
+      "coverage": 0.2936
+    },
+    {
+      "nominal": 0.2,
+      "coverage": 0.1981
+    },
+    {
+      "nominal": 0.1,
+      "coverage": 0.1132
+    }
+  ]
+}
