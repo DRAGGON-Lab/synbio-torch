@@ -147,7 +147,7 @@ def main() -> None:
     trainer = Trainer(
         model,
         CausalLMTask(),
-        config.Train(batch_size=args.batch_size, max_steps=args.steps, amp=False, precision="fp32"),
+        config.TrainConfig(batch_size=args.batch_size, max_steps=args.steps, amp=False, precision="fp32"),
         batch_adapter=train_adapter,
         val_batch_adapter=validation_adapter,
         device=torch.device("cpu"),

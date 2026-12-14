@@ -16,14 +16,14 @@ def main() -> None:
     run = sbt.RunConfig(
         seed=0,
         output_dir="runs/quickstart",
-        corpus=config.Corpus(source="synthetic", n=200, label_key="strength"),
-        encoder=config.Encoder(kind="graph"),
-        model=config.Model(
+        corpus=config.CorpusConfig(source="synthetic", n=200, label_key="strength"),
+        encoder=config.EncoderConfig(kind="graph"),
+        model=config.ModelConfig(
             hidden_size=32,
             arch=config.GraphArch(family="graph", num_hidden_layers=2, num_attention_heads=4),
         ),
-        task=config.Task(kind="supervised", objective="regression"),
-        train=config.Train(batch_size=16, epochs=40, lr=1.0e-3, amp=False),
+        task=config.TaskConfig(kind="supervised", objective="regression"),
+        train=config.TrainConfig(batch_size=16, epochs=40, lr=1.0e-3, amp=False),
     )
     metrics = sbt.run_training(run)
     print("final metrics:", metrics)

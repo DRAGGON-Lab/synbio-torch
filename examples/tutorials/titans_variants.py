@@ -11,16 +11,16 @@ def build_config(variant: titans.Variant, memory_mode: config.MemoryMode) -> sbt
     return sbt.RunConfig(
         seed=42,
         output_dir=f"runs/titans/{variant}/{memory_mode}",
-        corpus=config.Corpus(source="synthetic", n=16, synthetic_seed=7),
-        tokenizer=config.Tokenizer(kind="nonoverlap_kmer", k=1),
-        model=config.Model(
+        corpus=config.CorpusConfig(source="synthetic", n=16, synthetic_seed=7),
+        tokenizer=config.TokenizerConfig(kind="nonoverlap_kmer", k=1),
+        model=config.ModelConfig(
             hidden_size=8,
             arch=titans.Arch(variant=variant, num_layers=1, num_attention_heads=2, segment_length=8),
         ),
-        task=config.Task(kind="causal"),
+        task=config.TaskConfig(kind="causal"),
         # Keep two segments connected so MAC writes can affect the next segment's loss.
-        stream=config.Stream(memory_mode=memory_mode, gradient_horizon=2),
-        train=config.Train(batch_size=2, max_steps=2, eval_every_n_steps=2, amp=False, precision="fp32"),
+        stream=config.StreamConfig(memory_mode=memory_mode, gradient_horizon=2),
+        train=config.TrainConfig(batch_size=2, max_steps=2, eval_every_n_steps=2, amp=False, precision="fp32"),
     )
 
 

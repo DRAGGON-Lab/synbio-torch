@@ -87,12 +87,8 @@ change training memory.
 
 ## Configuration
 
-Earlier YAML files with `model.kind: titans` and `model.titans` are normalized
-when loaded. Move the settings to `model.arch` and set `family: titans` for
-new configs. The default `mac` retains the original weight keys.
-
-[`pretrain_titans.yaml`](../examples/tutorials/configs/pretrain_titans.yaml) is the
-original 32-token configuration. Replace its FASTA path with a corpus containing
+[`pretrain_titans.yaml`](../examples/tutorials/configs/pretrain_titans.yaml) uses
+32-token segments. Replace its FASTA path with a corpus containing
 long genomic sequences, then run:
 
 ```bash

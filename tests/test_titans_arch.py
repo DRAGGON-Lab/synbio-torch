@@ -5,18 +5,19 @@ import torch
 import yaml
 from pydantic import ValidationError
 
-from synbiotorch.config import ArchConfig, ModelConfig, RunConfig, TaskConfig, TitansArch
+from synbiotorch.config import ModelConfig, RunConfig, TaskConfig
 from synbiotorch.exceptions import ConfigError
-from synbiotorch.models import build_model, requires_fixed_length
-from synbiotorch.models.titans import TitansCausalLM
+from synbiotorch.models import build_model, requires_fixed_length, titans
 
 
-def _model(variant: str) -> TitansCausalLM:
-    arch = TitansArch(variant=variant, num_layers=2, num_attention_heads=2, segment_length=8, memory_expansion_factor=2)
+def _model(variant: titans.Variant) -> titans.TitansCausalLM:
+    arch = titans.Arch(
+        variant=variant, num_layers=2, num_attention_heads=2, segment_length=8, memory_expansion_factor=2
+    )
     config = ModelConfig(arch=arch, hidden_size=8)
     assert not requires_fixed_length(config)
     model = build_model(config, TaskConfig(kind="causal"), vocab_size=16, pad_token_id=0)
-    assert isinstance(model, TitansCausalLM)
+    assert isinstance(model, titans.TitansCausalLM)
     return model
 
 
@@ -31,25 +32,13 @@ def test_only_active_architecture_fields_survive_resolution():
     assert config.stream.enabled
     resolved = yaml.safe_load(config.to_yaml())
     assert resolved["model"] == {
-        "arch": TitansArch(segment_length=8).model_dump(),
+        "arch": titans.Arch(segment_length=8).model_dump(),
         "hidden_size": 768,
         "from_scratch": True,
     }
     assert RunConfig.model_validate(resolved) == config
     assert "titans" not in ModelConfig().model_dump()
 
-    # Earlier resolved files contained a default (unused) BERT architecture.
-    legacy = {
-        "kind": "titans",
-        "titans": {"segment_length": 8},
-        "arch": ArchConfig().model_dump(),
-        "from_scratch": False,
-    }
-    assert RunConfig.model_validate({**run, "model": legacy}) == config
-    with pytest.raises(ConfigError, match="only model.arch"):
-        ModelConfig.model_validate({**legacy, "arch": {"family": "conv"}})
-    with pytest.raises(ConfigError, match="conflicts"):
-        ModelConfig.model_validate({"kind": "transformers", "arch": {"family": "titans"}})
     with pytest.raises(ConfigError, match="encoder.kind"):
         RunConfig.model_validate({**resolved, "encoder": {"kind": "structure_aware"}})
     with pytest.raises(ConfigError, match="stream.enabled"):
@@ -64,13 +53,13 @@ def test_titans_rejects_transformer_settings(field):
 
 def test_titans_rejects_invalid_architectures_and_tasks():
     with pytest.raises(ConfigError, match="segment_length"):
-        TitansArch(segment_length=0)
+        titans.Arch(segment_length=0)
     with pytest.raises(ConfigError, match="divisible"):
-        ModelConfig(hidden_size=7, arch=TitansArch())
+        ModelConfig(hidden_size=7, arch=titans.Arch())
     with pytest.raises(ConfigError, match="backbone"):
-        ModelConfig(backbone="ignored", arch=TitansArch())
+        ModelConfig(backbone="ignored", arch=titans.Arch())
     with pytest.raises(ConfigError, match="causal"):
-        build_model(ModelConfig(arch=TitansArch()), TaskConfig(kind="supervised"))
+        build_model(ModelConfig(arch=titans.Arch()), TaskConfig(kind="supervised"))
 
 
 @pytest.mark.parametrize("variant", ["mac", "gated_mac"])

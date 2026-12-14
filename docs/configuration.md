@@ -13,22 +13,19 @@ from synbiotorch import config
 from synbiotorch.models import titans
 
 run = sbt.RunConfig(
-    corpus=config.Corpus(source="synthetic", n=16),
-    tokenizer=config.Tokenizer(kind="nonoverlap_kmer", k=1),
-    model=config.Model(
+    corpus=config.CorpusConfig(source="synthetic", n=16),
+    tokenizer=config.TokenizerConfig(kind="nonoverlap_kmer", k=1),
+    model=config.ModelConfig(
         hidden_size=8,
         arch=titans.Arch(variant="gated_mac", num_layers=1, num_attention_heads=2, segment_length=8),
     ),
-    task=config.Task(kind="causal"),
-    stream=config.Stream(memory_mode="adaptive", gradient_horizon=2),
-    train=config.Train(batch_size=2, max_steps=2, amp=False, precision="fp32"),
+    task=config.TaskConfig(kind="causal"),
+    stream=config.StreamConfig(memory_mode="adaptive", gradient_horizon=2),
+    train=config.TrainConfig(batch_size=2, max_steps=2, amp=False, precision="fp32"),
 )
 ```
 
 To load a file, use `sbt.RunConfig.from_yaml("examples/tutorials/configs/train_graph.yaml")`.
-The original names such as `config.ModelConfig` and `config.TitansArch` refer
-to the same classes as `config.Model` and `titans.Arch`. Existing YAML files
-keep the same field names.
 
 ## Top level
 
@@ -92,6 +89,9 @@ See [data.md](data.md) for the corpus sources in depth.
 | `mark_orientation` | bool | `true` | `structure_aware`: emit a marker for reverse-complement features. |
 
 ## `model`
+
+Set the architecture family under `model.arch.family`. Unknown fields under
+`model` raise a validation error.
 
 | Field | Type | Default | Notes |
 |-------|------|---------|-------|

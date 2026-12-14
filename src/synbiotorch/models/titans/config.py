@@ -11,7 +11,7 @@ from synbiotorch.exceptions import ConfigError
 Variant = Literal["mac", "gated_mac"]
 
 
-class TitansArch(BaseModel):
+class Arch(BaseModel):
     """Stateful causal model with segment-level or gated per-token memory reads."""
 
     model_config = ConfigDict(extra="forbid")
@@ -30,7 +30,7 @@ class TitansArch(BaseModel):
     tie_embeddings: bool = True
 
     @model_validator(mode="after")
-    def _check_titans(self) -> "TitansArch":
+    def _check_titans(self) -> "Arch":
         if self.num_layers <= 0 or self.num_attention_heads <= 0 or self.persistent_tokens <= 0:
             raise ConfigError("TITANS layers, heads, and persistent tokens must be positive")
         if self.segment_length <= 0:
@@ -46,7 +46,3 @@ class TitansArch(BaseModel):
         if not 0.0 < self.theta_initial < 1.0:
             raise ConfigError("TITANS theta_initial must be in (0, 1)")
         return self
-
-
-# Retain the class name used in existing Pydantic schemas.
-Arch = TitansArch

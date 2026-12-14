@@ -7,7 +7,7 @@ from typing import Annotated, Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, SerializerFunctionWrapHandler, model_serializer, model_validator
 
 from synbiotorch.exceptions import ConfigError
-from synbiotorch.models.titans.config import TitansArch
+from synbiotorch.models import titans
 
 
 class ArchConfig(BaseModel):
@@ -101,7 +101,7 @@ class GraphArch(BaseModel):
 # Discriminated on ``family``. Configs predating the union omit the tag and are
 # defaulted by the validators on ModelConfig (transformer) and RunConfig (graph,
 # when the encoder says so).
-ArchUnion = Annotated[ArchConfig | ConvArch | GraphArch | TitansArch, Field(discriminator="family")]
+ArchUnion = Annotated[ArchConfig | ConvArch | GraphArch | titans.Arch, Field(discriminator="family")]
 
 
 def _tag_arch(data: Any, family: str) -> Any:
@@ -115,6 +115,8 @@ def _tag_arch(data: Any, family: str) -> Any:
 
 
 class ModelConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     # A HuggingFace hub id, or a local path to a checkpoint saved by a prior run
     # (e.g. the backbone written out by an MLM pretraining run).
     backbone: str = "zhihan1996/DNABERT-2-117M"
@@ -130,26 +132,7 @@ class ModelConfig(BaseModel):
     @model_validator(mode="before")
     @classmethod
     def _default_arch_family(cls, data: Any) -> Any:
-        """Normalize legacy TITANS settings and tag untagged transformer architectures."""
-        if not isinstance(data, dict) or not ({"kind", "titans"} & data.keys()):
-            return _tag_arch(data, "transformer")
-
-        # The old resolved YAML included both architectures with unused defaults.
-        data = data.copy()
-        kind = data.pop("kind", None)
-        legacy = data.pop("titans", {})
-        if kind == "titans":
-            if "arch" in data and data["arch"] not in (ArchConfig(), ArchConfig().model_dump()):
-                raise ConfigError("use only model.arch.family: titans, without model.kind or model.titans")
-            data["arch"] = TitansArch.model_validate(legacy)
-            if data.get("from_scratch") is False:
-                del data["from_scratch"]
-            return data
-        if kind != "transformers" or TitansArch.model_validate(legacy) != TitansArch():
-            raise ConfigError("move TITANS settings to model.arch and set family: titans")
-        arch = data.get("arch")
-        if isinstance(arch, TitansArch) or (isinstance(arch, dict) and arch.get("family") == "titans"):
-            raise ConfigError("model.kind: transformers conflicts with model.arch.family: titans")
+        """Tag an untagged ``arch`` as ``transformer``."""
         return _tag_arch(data, "transformer")
 
     def _differs_from_default(self, name: str) -> bool:
@@ -181,7 +164,7 @@ class ModelConfig(BaseModel):
             raise ConfigError(f"model.backbone applies only to the transformer family, not '{family}'")
         if family == "conv" and self._differs_from_default("hidden_size"):
             raise ConfigError("model.hidden_size does not apply to the conv family; width comes from arch.channels")
-        if isinstance(self.arch, TitansArch):
+        if isinstance(self.arch, titans.Arch):
             if self.hidden_size <= 0 or self.hidden_size % self.arch.num_attention_heads:
                 raise ConfigError("model.hidden_size must be positive and divisible by TITANS attention heads")
             if self._differs_from_default("dropout"):
@@ -192,7 +175,7 @@ class ModelConfig(BaseModel):
     def _resolved_model(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
         # Omit unused transformer defaults from resolved TITANS configs.
         fields = handler(self)
-        if isinstance(self.arch, TitansArch):
+        if isinstance(self.arch, titans.Arch):
             fields.pop("backbone", None)
             fields.pop("dropout", None)
         return fields

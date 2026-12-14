@@ -17,7 +17,6 @@ from synbiotorch.config import (
     SplitConfig,
     StreamConfig,
     TaskConfig,
-    TitansArch,
     TokenizerConfig,
     TrainConfig,
 )
@@ -26,12 +25,7 @@ from synbiotorch.engine.stateful import StatefulCausalBatchAdapter
 from synbiotorch.engine.trainer import Callback, Trainer
 from synbiotorch.exceptions import ConfigError
 from synbiotorch.generate import generate_titans
-from synbiotorch.models.titans import (
-    MACBlock,
-    NeuralMemory,
-    TitansCausalLM,
-    mac_attention_mask,
-)
+from synbiotorch.models import titans
 from synbiotorch.pipeline import run_training
 from synbiotorch.reproducibility import set_seed
 from synbiotorch.tasks.causal import CausalLMTask
@@ -41,8 +35,8 @@ from synbiotorch.types import Alphabet, Design, Sequence
 CPU = torch.device("cpu")
 
 
-def _architecture(*, layers: int = 1, heads: int = 2) -> TitansArch:
-    return TitansArch(
+def _architecture(*, layers: int = 1, heads: int = 2) -> titans.Arch:
+    return titans.Arch(
         num_layers=layers,
         num_attention_heads=heads,
         persistent_tokens=2,
@@ -50,8 +44,8 @@ def _architecture(*, layers: int = 1, heads: int = 2) -> TitansArch:
     )
 
 
-def _model(*, layers: int = 1, vocab_size: int = 32) -> TitansCausalLM:
-    return TitansCausalLM(
+def _model(*, layers: int = 1, vocab_size: int = 32) -> titans.TitansCausalLM:
+    return titans.TitansCausalLM(
         _architecture(layers=layers),
         vocab_size=vocab_size,
         pad_token_id=0,
@@ -68,7 +62,7 @@ def _design(name: str, sequence: str) -> Design:
 
 
 def test_mac_mask_blocks_every_future_retrieval_and_token():
-    mask = mac_attention_mask(2, 32)
+    mask = titans.mac_attention_mask(2, 32)
     retrieval_start = 2
     sequence_start = 34
     for position in range(32):
@@ -82,7 +76,7 @@ def test_mac_mask_blocks_every_future_retrieval_and_token():
 
 def test_mac_future_values_cannot_change_earlier_outputs():
     set_seed(1)
-    block = MACBlock(
+    block = titans.MACBlock(
         8,
         num_heads=2,
         persistent_tokens=2,
@@ -104,7 +98,7 @@ def test_mac_future_values_cannot_change_earlier_outputs():
 
 def test_memory_one_position_matches_the_declared_recurrence():
     set_seed(2)
-    memory = NeuralMemory(4, expansion_factor=2, projection_kernel_size=4).double()
+    memory = titans.NeuralMemory(4, expansion_factor=2, projection_kernel_size=4).double()
     state = memory.initial_state()
     inputs = torch.randn(32, 4, dtype=torch.float64)
     valid = torch.zeros(32, dtype=torch.bool)
@@ -285,7 +279,7 @@ def _stateful_training_components(variant: str, seed: int = 12):
         seed=seed,
         shuffle_streams=False,
     )
-    model = TitansCausalLM(
+    model = titans.TitansCausalLM(
         _architecture().model_copy(update={"variant": variant}),
         vocab_size=tokenizer.vocab_size,
         pad_token_id=tokenizer.pad_token_id,
