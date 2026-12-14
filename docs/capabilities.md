@@ -12,9 +12,9 @@ Architecture is independent of modality: `encoder.kind` decides the batch shape,
 
 | Family | Model | Objectives | Config |
 |--------|-------|-----------|--------|
-| `transformer` | HuggingFace encoder/decoder, pretrained or from scratch | all | [hollerer_scratch_char.yaml](../examples/configs/hollerer_scratch_char.yaml) |
-| `conv` | 1D convolutional motif scanner | `supervised` | [urtecho_reg_cnn.yaml](../examples/configs/urtecho_reg_cnn.yaml) |
-| `graph` | PyG attention network (`TransformerConv`) | `supervised`, `frozen` | [train_graph.yaml](../examples/configs/train_graph.yaml) |
+| `transformer` | HuggingFace encoder/decoder, pretrained or from scratch | all | [hollerer_scratch_char.yaml](../examples/benchmarks/hollerer2020/transformers/configs/hollerer_scratch_char.yaml) |
+| `conv` | 1D convolutional motif scanner | `supervised` | [urtecho_reg_cnn.yaml](../examples/benchmarks/urtecho2020/models/configs/urtecho_reg_cnn.yaml) |
+| `graph` | PyG attention network (`TransformerConv`) | `supervised`, `frozen` | [train_graph.yaml](../examples/tutorials/configs/train_graph.yaml) |
 
 Convolution plus pooling is position-invariant by construction, which suits
 regulatory DNA — promoter elements are short motifs at variable offsets — and
@@ -27,9 +27,9 @@ one config member, one `SequenceBackbone` subclass, and one branch; see
 
 | Modality | Consumes | Model | Config |
 |----------|----------|-------|--------|
-| `sequence` | raw sequence elements | pretrained or from-scratch encoder + pooling + head | [finetune_expression.yaml](../examples/configs/finetune_expression.yaml) |
-| `structure_aware` | sequence + feature boundaries (role, orientation) | same, over an extended vocabulary | [finetune_structure_aware.yaml](../examples/configs/finetune_structure_aware.yaml) |
-| `graph` | the SBOL composition graph | PyG graph transformer (`TransformerConv`) | [train_graph.yaml](../examples/configs/train_graph.yaml) |
+| `sequence` | raw sequence elements | pretrained or from-scratch encoder + pooling + head | [finetune_expression.yaml](../examples/tutorials/configs/finetune_expression.yaml) |
+| `structure_aware` | sequence + feature boundaries (role, orientation) | same, over an extended vocabulary | [finetune_structure_aware.yaml](../examples/tutorials/configs/finetune_structure_aware.yaml) |
+| `graph` | the SBOL composition graph | PyG graph transformer (`TransformerConv`) | [train_graph.yaml](../examples/tutorials/configs/train_graph.yaml) |
 
 - **Sequence** tokenizes the object's elements directly.
 - **Structure-aware** wraps each annotated feature span with role-keyed boundary

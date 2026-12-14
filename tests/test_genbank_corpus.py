@@ -11,7 +11,7 @@ from synbiotorch.data.corpus import build_corpus
 from synbiotorch.exceptions import ConfigError
 from synbiotorch.sources.genbank import GenbankCorpus
 
-DEMO = Path(__file__).parent.parent / "examples" / "data" / "demo_tu.gb"
+DEMO = Path(__file__).parent.parent / "examples" / "tutorials" / "data" / "demo_tu.gb"
 
 
 def test_genbank_corpus_yields_design_with_features_and_graph():

@@ -51,13 +51,13 @@ A run is fully specified by one YAML config. From the command line:
 
 ```bash
 # Materialize a corpus to the local Parquet cache (offline, reproducible).
-synbiotorch ingest examples/configs/finetune_expression.yaml
+synbiotorch ingest examples/tutorials/configs/finetune_expression.yaml
 
 # Train. Resolved config, per-epoch metrics.jsonl, and best.pt land in output_dir.
-synbiotorch train examples/configs/finetune_expression.yaml
+synbiotorch train examples/tutorials/configs/finetune_expression.yaml
 
 # Resume an interrupted run from its rolling checkpoint (needs checkpoint_every_n_steps).
-synbiotorch train examples/configs/pretrain_mlm.yaml --resume runs/pretrain_mlm/last.pt
+synbiotorch train examples/tutorials/configs/pretrain_mlm.yaml --resume runs/pretrain_mlm/last.pt
 
 # Generate from a trained causal backbone — point model.backbone at the run's
 # backbone/ (with from_scratch: false), then complete a design from a prompt.
@@ -67,7 +67,7 @@ synbiotorch generate my_causal_run.yaml --prompt ATGCGT --max-new-tokens 200 --t
 Train multi-GPU with `torchrun` and `train.distributed.strategy: ddp`:
 
 ```bash
-torchrun --nproc_per_node=<gpus> -m synbiotorch.cli train examples/configs/pretrain_causal_long.yaml
+torchrun --nproc_per_node=<gpus> -m synbiotorch.cli train examples/tutorials/configs/pretrain_causal_long.yaml
 ```
 
 Or from Python:
@@ -75,32 +75,34 @@ Or from Python:
 ```python
 import synbiotorch as st
 
-config = st.RunConfig.from_yaml("examples/configs/train_graph.yaml")
+config = st.RunConfig.from_yaml("examples/tutorials/configs/train_graph.yaml")
 metrics = st.run_training(config)
 ```
 
 ### Example configs
 
+Browse the [tutorials](examples/tutorials/README.md) and [scientific benchmarks](examples/benchmarks/README.md).
+
 | Config | What it does |
 |--------|--------------|
-| [`finetune_expression.yaml`](https://github.com/marpaia/synbio-torch/blob/master/examples/configs/finetune_expression.yaml) | Frozen DNABERT-2 backbone feeding a regression head. |
-| [`pretrain_mlm.yaml`](https://github.com/marpaia/synbio-torch/blob/master/examples/configs/pretrain_mlm.yaml) | From-scratch masked-LM pretraining; writes a reusable backbone. |
-| [`finetune_structure_aware.yaml`](https://github.com/marpaia/synbio-torch/blob/master/examples/configs/finetune_structure_aware.yaml) | Sequence + feature-boundary markers. |
-| [`train_graph.yaml`](https://github.com/marpaia/synbio-torch/blob/master/examples/configs/train_graph.yaml) | Graph transformer over the composition graph. |
-| [`pretrain_causal_long.yaml`](https://github.com/marpaia/synbio-torch/blob/master/examples/configs/pretrain_causal_long.yaml) | Long-context causal pretraining: RoPE decoder, SDPA, streamed + packed corpus. |
-| [`finetune_protein.yaml`](https://github.com/marpaia/synbio-torch/blob/master/examples/configs/finetune_protein.yaml) | Protein regression from a labeled CSV table with the protein char tokenizer. |
-| [`benchmark_dna_classification.yaml`](https://github.com/marpaia/synbio-torch/blob/master/examples/configs/benchmark_dna_classification.yaml) | Genomics-ML benchmark shape: a labeled table fed to a pretrained DNA backbone for classification. |
-| [`ingest_genbank.yaml`](https://github.com/marpaia/synbio-torch/blob/master/examples/configs/ingest_genbank.yaml) | Import GenBank to the Parquet cache via the native binding. |
+| [`finetune_expression.yaml`](examples/tutorials/configs/finetune_expression.yaml) | Frozen DNABERT-2 backbone feeding a regression head. |
+| [`pretrain_mlm.yaml`](examples/tutorials/configs/pretrain_mlm.yaml) | From-scratch masked-LM pretraining; writes a reusable backbone. |
+| [`finetune_structure_aware.yaml`](examples/tutorials/configs/finetune_structure_aware.yaml) | Sequence + feature-boundary markers. |
+| [`train_graph.yaml`](examples/tutorials/configs/train_graph.yaml) | Graph transformer over the composition graph. |
+| [`pretrain_causal_long.yaml`](examples/tutorials/configs/pretrain_causal_long.yaml) | Long-context causal pretraining: RoPE decoder, SDPA, streamed + packed corpus. |
+| [`finetune_protein.yaml`](examples/tutorials/configs/finetune_protein.yaml) | Protein regression from a labeled CSV table with the protein char tokenizer. |
+| [`benchmark_dna_classification.yaml`](examples/tutorials/configs/benchmark_dna_classification.yaml) | Genomics-ML benchmark shape: a labeled table fed to a pretrained DNA backbone for classification. |
+| [`ingest_genbank.yaml`](examples/tutorials/configs/ingest_genbank.yaml) | Import GenBank to the Parquet cache via the native binding. |
 
 ## Experiment tracking
 
-The two synthetic-data configs ([`train_graph.yaml`](https://github.com/marpaia/synbio-torch/blob/master/examples/configs/train_graph.yaml)
-and [`finetune_structure_aware.yaml`](https://github.com/marpaia/synbio-torch/blob/master/examples/configs/finetune_structure_aware.yaml))
+The two synthetic-data configs ([`train_graph.yaml`](examples/tutorials/configs/train_graph.yaml)
+and [`finetune_structure_aware.yaml`](examples/tutorials/configs/finetune_structure_aware.yaml))
 ship with [Weights & Biases](https://docs.wandb.ai/) enabled. Set `WANDB_API_KEY`
 in a `.env` at the repo root and run both:
 
 ```bash
-python examples/run_wandb_examples.py
+python examples/tutorials/run_wandb_examples.py
 ```
 
 Each run logs per-step loss and learning rate, per-epoch train/val metrics, the

@@ -26,7 +26,7 @@ from synbiotorch.tokenize.kmer import KmerTokenizer
 from synbiotorch.types import Alphabet, Design, Sequence
 
 CPU = torch.device("cpu")
-EXAMPLES = Path(__file__).resolve().parent.parent / "examples" / "configs"
+EXAMPLES = Path(__file__).resolve().parent.parent / "examples" / "tutorials" / "configs"
 
 
 def _causal(model_type: str, *, max_positions: int, hidden: int = 64, vocab: int, pad: int, **arch_kw):

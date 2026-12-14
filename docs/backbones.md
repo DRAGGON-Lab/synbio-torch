@@ -52,7 +52,7 @@ RoPE architectures carry no absolute position-embedding table, so they run on
 sequences longer than `max_position_embeddings` (an absolute-position model like
 `bert`/`gpt2` is hard-capped at it). Pair a causal RoPE model with `packing` and
 `streaming` for block pretraining — see
-[`pretrain_causal_long.yaml`](../examples/configs/pretrain_causal_long.yaml).
+[`pretrain_causal_long.yaml`](../examples/tutorials/configs/pretrain_causal_long.yaml).
 
 State-space / convolutional long-context models (e.g. Mamba, the Evo/Hyena route)
 are selectable via `model_type` when the architecture and its kernels are

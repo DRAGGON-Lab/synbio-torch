@@ -24,10 +24,15 @@ runs_*.log
 wandb/
 
 # Locally normalized/converted data
-examples/data/normalized/
+examples/tutorials/data/normalized/
 
 # Locally downloaded third-party datasets (not redistributed; see prepare scripts)
 data/
+!examples/tutorials/data/
+examples/tutorials/data/*
+!examples/tutorials/data/demo_tu.gb
+!examples/tutorials/data/promoter_strength.csv
+!examples/tutorials/data/protein_activity.csv
 
 # Environment
 .env
