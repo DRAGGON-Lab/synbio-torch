@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import math
 from collections import OrderedDict
 
@@ -403,7 +404,8 @@ def test_titans_config_rejects_unsafe_initial_execution_modes():
             RunConfig.model_validate(candidate)
 
 
-def test_titans_pipeline_runs_through_existing_trainer(tmp_path):
+@pytest.mark.parametrize("variant", ["mac", "gated_mac"])
+def test_titans_pipeline_runs_through_existing_trainer(tmp_path, variant):
     config = RunConfig(
         output_dir=str(tmp_path / "run"),
         corpus=CorpusConfig(
@@ -415,7 +417,7 @@ def test_titans_pipeline_runs_through_existing_trainer(tmp_path):
         tokenizer=TokenizerConfig(kind="nonoverlap_kmer", k=1),
         model=ModelConfig(
             hidden_size=8,
-            arch=_architecture(),
+            arch=_architecture().model_copy(update={"variant": variant}),
         ),
         task=TaskConfig(kind="causal"),
         stream=StreamConfig(enabled=True, gradient_horizon=1),
@@ -432,4 +434,7 @@ def test_titans_pipeline_runs_through_existing_trainer(tmp_path):
     assert "val_loss" in metrics
     assert metrics["train_bits_per_base"] == pytest.approx(metrics["train_loss"] / math.log(2.0))
     assert metrics["val_bits_per_base"] == pytest.approx(metrics["val_loss"] / math.log(2.0))
-    assert (tmp_path / "run" / "best.pt").exists()
+    output = tmp_path / "run"
+    assert RunConfig.from_yaml(output / "config.resolved.yaml") == config
+    assert json.loads((output / "final_metrics.json").read_text()) == metrics
+    assert (output / "best.pt").exists()

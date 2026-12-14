@@ -162,7 +162,7 @@ def main() -> None:
         "probe": probe_spec,
         "store": {
             "path": str(store.path),
-            "shards": len(store.manifest["shards"]),
+            "shards": store.shard_count,
             "tokens": store.manifest["token_count"],
             "represented_units": store.manifest["represented_base_count"],
         },

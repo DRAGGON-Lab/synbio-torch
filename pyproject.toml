@@ -74,4 +74,4 @@ python_version = "3.11"
 warn_unused_configs = true
 disallow_untyped_defs = true
 ignore_missing_imports = true
-files = ["src/synbiotorch"]
+files = ["src/synbiotorch", "examples/tutorials"]

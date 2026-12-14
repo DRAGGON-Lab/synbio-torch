@@ -42,7 +42,7 @@ def test_token_stream_store_is_mmap_backed_and_preserves_accounting(tmp_path):
     assert store.manifest["stream_count"] == 3
     assert store.manifest["represented_base_count"] == 15
     assert store.manifest["source_fingerprint"] == "fixture-v1"
-    assert len(store.manifest["shards"]) == 2
+    assert store.shard_count == len(store.manifest["shards"]) == 2
     train = store.streams(split="train")
     assert [stream.stream_id for stream in train] == ["stream:a", "stream:b"]
     assert isinstance(train[0].input_ids, np.memmap)

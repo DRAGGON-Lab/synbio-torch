@@ -173,13 +173,16 @@ class GraphArch(BaseModel):
     num_attention_heads: int = 6
 
 
+TitansVariant = Literal["mac", "gated_mac"]
+
+
 class TitansArch(BaseModel):
     """Stateful causal model with segment-level or gated per-token memory reads."""
 
     model_config = ConfigDict(extra="forbid")
 
     family: Literal["titans"] = "titans"
-    variant: Literal["mac", "gated_mac"] = "mac"
+    variant: TitansVariant = "mac"
     num_layers: int = 4
     num_attention_heads: int = 4
     persistent_tokens: int = 4
@@ -306,7 +309,7 @@ class ModelConfig(BaseModel):
 
     @model_serializer(mode="wrap")
     def _resolved_model(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
-        # Sweeps and run IDs use the same fields as the resolved YAML.
+        # Omit unused transformer defaults from resolved TITANS configs.
         fields = handler(self)
         if isinstance(self.arch, TitansArch):
             fields.pop("backbone", None)

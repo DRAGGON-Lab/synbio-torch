@@ -44,18 +44,16 @@ represented-unit BPB reporting:
 uv run python examples/tutorials/titans_systems_probe.py --tokens-per-stream 4096 --steps 10
 ```
 
-The synthetic [TITANS experiment](experiments/titans_methodological_inquiry.yaml)
-compares two MAC variants and three memory modes across two seeds. Preview the
-12 runs, then select all three memory modes for one variant and seed.
+The [TITANS variants example](titans_variants.py) builds a typed `RunConfig`
+for each block and memory mode on synthetic data. Each call to `run_training` takes
+two optimizer steps and writes its own config, metrics and checkpoint under
+`runs/titans/`.
 
 ```bash
-spec=examples/tutorials/experiments/titans_methodological_inquiry.yaml
-uv run synbiotorch experiment show "$spec" --summary
-uv run synbiotorch experiment run "$spec" --where variant=gated_mac --where seed=42
+uv run python examples/tutorials/titans_variants.py
 ```
 
-See [TITANS](../../docs/titans.md) for the block definitions and
-[experiments](../../docs/experiments.md) for paired contrasts and run IDs.
+See [TITANS](../../docs/titans.md) for the block definitions and memory modes.
 
 ## GenBank and SBOL
 

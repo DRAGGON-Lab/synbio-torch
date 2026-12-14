@@ -38,9 +38,10 @@ and gates the result into the residual stream. A later token cannot affect an
 earlier read. A comparison of the two variants changes the entire block, so use
 the memory-mode comparisons **within each variant** to isolate the effect of writes.
 
-The [synthetic experiment](../examples/tutorials/experiments/titans_methodological_inquiry.yaml)
-pairs `adaptive` with `frozen` to test writes and `frozen` with `none` to test
-retrieval. See [experiments](experiments.md) to preview or select particular runs.
+The [Python example](../examples/tutorials/titans_variants.py) calls
+`run_training` with a separate `RunConfig` for each variant and memory mode.
+Compare `adaptive` with `frozen` to test writes and `frozen` with `none` to
+test retrieval. The short runs use synthetic data to illustrate the API.
 
 ## Neural memory
 
@@ -87,9 +88,7 @@ change training memory.
 
 Earlier YAML files with `model.kind: titans` and `model.titans` are normalized
 when loaded. Move the settings to `model.arch` and set `family: titans` for
-new configs. Update sweep paths from `model.titans.*` to `model.arch.*`.
-The normalized config changes IDs from the earlier PR format. Keep the original
-config with old results. The default `mac` retains the original weight keys.
+new configs. The default `mac` retains the original weight keys.
 
 [`pretrain_titans.yaml`](../examples/tutorials/configs/pretrain_titans.yaml) is the
 original 32-token configuration. Replace its FASTA path with a corpus containing

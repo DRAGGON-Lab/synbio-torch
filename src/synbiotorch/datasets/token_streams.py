@@ -281,6 +281,10 @@ class TokenStreamStore:
         self._validate_index()
 
     @property
+    def shard_count(self) -> int:
+        return len(self._shards)
+
+    @property
     def pad_token_id(self) -> int:
         tokenizer = cast(dict[str, object], self.manifest["tokenizer"])
         value = tokenizer.get("pad_token_id")
